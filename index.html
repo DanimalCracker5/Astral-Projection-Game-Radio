@@ -10,6 +10,11 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="art/astral-icon.png" type="image/png">
   <link rel="stylesheet" href="styles.css">
+  <script>
+    /* Apply the saved theme before first paint so the shell never flashes the wrong palette. */
+    try { document.documentElement.dataset.theme = localStorage.getItem('personal-radio-theme-v1') || 'apple'; }
+    catch { document.documentElement.dataset.theme = 'apple'; }
+  </script>
 </head>
 <body>
   <div class="app-shell">
@@ -20,6 +25,7 @@
         <button class="nav-item" data-view="stations"><span class="nav-icon">▦</span><span>Stations</span></button>
         <button class="nav-item" data-view="library"><span class="nav-icon">♫</span><span>Library</span></button>
         <button class="nav-item" data-view="search"><span class="nav-icon">⌕</span><span>Search</span></button>
+        <button class="nav-item" data-action="open-settings"><span class="nav-icon">⚙</span><span>Settings</span></button>
       </nav>
       <div class="sidebar-station-note">
         <span class="eyebrow">ON AIR</span>
@@ -35,7 +41,10 @@
           <p class="eyebrow" id="view-kicker">PERSONAL RADIO</p>
           <h1 id="view-title">Listen Now</h1>
         </div>
-        <button class="round-button mobile-search-button" data-view="search" aria-label="Search"><span>⌕</span></button>
+        <div class="topbar-actions">
+          <button class="round-button mobile-search-button" data-view="search" aria-label="Search"><span>⌕</span></button>
+          <button class="round-button" data-action="open-settings" aria-label="Settings"><span>⚙</span></button>
+        </div>
       </header>
       <div class="views">
         <section class="view is-visible" id="view-listen" data-view-panel="listen" aria-labelledby="view-title">
@@ -90,9 +99,38 @@
     </section>
   </div>
 
+  <div class="settings-sheet" id="settings-sheet" aria-hidden="true">
+    <div class="sheet-backdrop" data-action="close-settings"></div>
+    <section class="settings-panel" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <div class="grab-handle" aria-hidden="true"></div>
+      <header class="settings-header">
+        <div>
+          <p class="eyebrow">PREFERENCES</p>
+          <h2 id="settings-title">Settings</h2>
+        </div>
+        <button class="round-button" data-action="close-settings" aria-label="Close settings"><span>✕</span></button>
+      </header>
+      <div class="settings-body">
+        <section class="settings-group" aria-labelledby="theme-heading">
+          <h3 id="theme-heading">Appearance</h3>
+          <p class="settings-hint">Dress the player up as your favorite app.</p>
+          <div class="theme-options" id="theme-options" role="radiogroup" aria-labelledby="theme-heading"></div>
+        </section>
+        <section class="settings-group" aria-labelledby="playback-heading">
+          <h3 id="playback-heading">Playback</h3>
+          <label class="settings-row">
+            <span><strong>Station idents</strong><small>Ad breaks and jingles between songs</small></span>
+            <input type="checkbox" id="setting-ads" class="settings-toggle" checked>
+          </label>
+        </section>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
   <div class="live-region" id="live-region" aria-live="polite" aria-atomic="true"></div>
-  <audio id="radio-audio" playsinline preload="auto" crossorigin="anonymous"></audio>
-  <audio id="radio-preload" preload="auto" crossorigin="anonymous" aria-hidden="true"></audio>
+  <audio id="radio-audio" playsinline preload="auto"></audio>
+  <audio id="radio-preload" preload="auto" aria-hidden="true"></audio>
   <script type="application/json" id="embedded-manifest">{
   "settings": {
     "forceAdAfterSongs": 4,

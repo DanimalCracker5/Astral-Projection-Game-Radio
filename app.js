@@ -1,8 +1,10 @@
 /*
  * iOS BACKGROUND PLAYBACK CONTRACT
  * - Keep one long-lived <audio> element; never replace it or construct new Audio().
- * - Use playsinline/preload/crossorigin, swap src on the same element, and never pause
- *   for visibilitychange, blur, or pagehide. The Media Session API mirrors the controls.
+ * - Use playsinline/preload, swap src on the same element, and never pause for
+ *   visibilitychange, blur, or pagehide. The Media Session API mirrors the controls.
+ * - Never set crossorigin on the audio elements. The attribute forces a CORS check that
+ *   same-folder files cannot satisfy over file://, so every track fails to load.
  * - Use timeupdate/setInterval instead of requestAnimationFrame for state and progress.
  * - Do not use Web Audio for volume: iOS ignores audio.volume, so detect it and defer
  *   volume control to the device when necessary. HTTPS is required for lock-screen UI.
@@ -15,11 +17,19 @@
   const audio = document.getElementById('radio-audio');
   const preloader = document.getElementById('radio-preload');
   const STORE_KEY = 'personal-radio-state-v1';
+  const THEME_KEY = 'personal-radio-theme-v1';
+  const PREFS_KEY = 'personal-radio-prefs-v1';
+  const THEMES = [
+    { id: 'apple', name: 'Apple Music', hint: 'Signature red · frosted glass', bg: '#000000', panel: '#1c1c1e', accent: '#fa243c', text: '#f5f5f7', radius: '7px' },
+    { id: 'spotify', name: 'Spotify', hint: 'Signal green · deep charcoal', bg: '#000000', panel: '#181818', accent: '#1db954', text: '#ffffff', radius: '4px' },
+    { id: 'amoled', name: 'AMOLED', hint: 'True black · minimal motion', bg: '#000000', panel: '#000000', accent: '#ffffff', text: '#ffffff', radius: '3px' }
+  ];
   const state = {
     manifest: null, stations: [], currentStation: null, currentItem: null,
     lastTrackKey: '', lastAdKey: '', songsSinceAd: 0, consecutiveFailures: 0,
-    isPlaying: false, isRestored: false, volume: .7, timer: null, stalledTimer: null,
-    view: 'listen', artworkCache: new Map(), volumeSupported: true
+    isPlaying: false, wantsPlayback: false, isRestored: false, volume: .7, timer: null, stalledTimer: null,
+    view: 'listen', artworkCache: new Map(), volumeSupported: true,
+    theme: 'apple', prefs: { ads: true }, toastTimer: null
   };
 
   const $ = (selector, root = document) => root.querySelector(selector);
@@ -31,6 +41,7 @@
   const stationArt = station => station.art || placeholderArt(station.name);
   const itemArt = item => item.art || stationArt(item.station || state.currentStation || { name: 'Radio' });
   const absoluteUrl = src => { try { return new URL(src, document.baseURI).href; } catch { return src; } };
+  const fileStem = src => String(src || '').split('/').pop().replace(/\.[^.]+$/, '') || 'Untitled';
 
   function hashName(name) {
     let hash = 2166136261;
@@ -61,7 +72,7 @@
     clean.adSets = Array.isArray(clean.adSets) ? clean.adSets : [];
     clean.stations = (Array.isArray(clean.stations) ? clean.stations : []).map(raw => {
       const station = { ...raw, id: stationId(raw), tracks: Array.isArray(raw.tracks) ? raw.tracks : [], adSets: Array.isArray(raw.adSets) ? raw.adSets : [], adFrequency: clamp(Number(raw.adFrequency) || 0, 0, 1) };
-      station.tracks = station.tracks.map(track => ({ ...track, artist: track.artist || 'Unknown Artist', weight: Math.max(0, Number(track.weight ?? 1)) })).filter(track => track.src && track.title);
+      station.tracks = station.tracks.map(track => ({ ...track, title: track.title || fileStem(track.src), artist: track.artist || 'Unknown Artist', weight: Math.max(0, Number(track.weight ?? 1)) })).filter(track => track.src && track.title);
       return station;
     });
     const unique = new Map();
@@ -94,7 +105,7 @@
   }
 
   function chooseAd(station) { const options = getAdOptions(station); const filtered = options.filter(ad => options.length === 1 || ad.src !== state.lastAdKey); return randomWeighted(filtered.length ? filtered : options, ad => ad.weight); }
-  function shouldPlayAd(station) { if (!station || station.adFrequency <= 0) return false; const forced = Number(state.manifest.settings.forceAdAfterSongs) > 0 && state.songsSinceAd >= Number(state.manifest.settings.forceAdAfterSongs); return forced || Math.random() < station.adFrequency; }
+  function shouldPlayAd(station) { if (!state.prefs.ads || !station || station.adFrequency <= 0) return false; const forced = Number(state.manifest.settings.forceAdAfterSongs) > 0 && state.songsSinceAd >= Number(state.manifest.settings.forceAdAfterSongs); return forced || Math.random() < station.adFrequency; }
 
   function displayItem(item) { return item?.isAd ? { title: item.title, artist: 'Station ident', album: item.setName || 'Ad break', art: item.art || placeholderArt(item.title) } : { title: item?.title || 'Ready to tune in', artist: item?.artist || 'Personal Radio', album: item?.station?.name || 'Radio', art: item ? itemArt(item) : placeholderArt('Radio') }; }
 
@@ -109,7 +120,7 @@
     try { navigator.mediaSession.setPositionState({ duration: audio.duration, position: clamp(audio.currentTime, 0, audio.duration), playbackRate: audio.playbackRate || 1 }); } catch {}
   }
 
-  function setPlaybackState(isPlaying) { state.isPlaying = isPlaying; if ('mediaSession' in navigator) navigator.mediaSession.playbackState = isPlaying ? 'playing' : 'paused'; updatePlayButtons(); updateStatus(); }
+  function setPlaybackState(isPlaying) { state.isPlaying = isPlaying; if (isPlaying) state.wantsPlayback = true; if ('mediaSession' in navigator) navigator.mediaSession.playbackState = isPlaying ? 'playing' : 'paused'; updatePlayButtons(); updateStatus(); }
   function updatePlayButtons() { $$('[data-action="toggle-play"]').forEach(button => { button.textContent = state.isPlaying ? '❚❚' : '▶'; button.setAttribute('aria-label', state.isPlaying ? 'Pause' : 'Play'); }); }
   function formatTime(seconds) { if (!Number.isFinite(seconds) || seconds < 0) return '0:00'; const total = Math.floor(seconds); return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`; }
 
@@ -123,6 +134,7 @@
     const station = state.stations.find(item => stationId(item) === saved?.station) || state.stations[0];
     const track = station?.tracks.find(item => item.src === saved?.src && item.title === saved?.title);
     state.volume = Number.isFinite(saved?.volume) ? clamp(saved.volume, 0, 1) : Number(state.manifest.settings.defaultVolume);
+    audio.volume = state.volume;
     if (track) { stageTrack(station, track, { position: Math.max(0, Number(saved.position) || 0), autoplay: false, announce: false }); state.isRestored = true; }
     else { stageTrack(station, chooseTrack(station, true), { position: 0, autoplay: false, announce: false }); }
   }
@@ -133,7 +145,7 @@
     if (!station || !item) return;
     saveState();
     state.currentStation = station; state.currentItem = { ...item, station, isAd: Boolean(item.isAd) }; state.lastTrackKey = state.currentItem.isAd ? state.lastTrackKey : trackKey(state.currentItem);
-    if (options.position) { const setPosition = () => { if (Number.isFinite(audio.duration)) audio.currentTime = clamp(options.position, 0, audio.duration); audio.removeEventListener('loadedmetadata', setPosition); renderProgress(); }; audio.addEventListener('loadedmetadata', setPosition); }
+    if (options.position) { const setPosition = () => { if (Number.isFinite(audio.duration)) audio.currentTime = clamp(options.position, 0, audio.duration); renderProgress(); }; audio.addEventListener('loadedmetadata', setPosition, { once: true }); }
     audio.src = state.currentItem.src; audio.load(); setMediaSession(state.currentItem); renderAll(); preloadNext();
     if (options.announce !== false) announce(`${state.currentItem.isAd ? 'Ad' : 'Now playing'} ${state.currentItem.title} on ${station.name}`);
     if (options.autoplay) play(); else setPlaybackState(false);
@@ -148,8 +160,19 @@
     stageNextSong({ autoplay: true });
   }
 
-  async function play() { if (!state.currentItem) return; try { await audio.play(); setPlaybackState(true); updatePositionState(); } catch { announce('Tap play again to begin the radio.'); setPlaybackState(false); } }
-  function pause() { audio.pause(); setPlaybackState(false); saveState(); }
+  async function play() {
+    if (!state.currentItem) return;
+    state.wantsPlayback = true;
+    try { await audio.play(); setPlaybackState(true); updatePositionState(); clearToast(); }
+    catch (error) {
+      // A decode/network failure and a blocked autoplay both land here; only the first
+      // is worth skipping the file over.
+      if (audio.error) { handlePlaybackFailure('Could not play this file'); return; }
+      setPlaybackState(false);
+      showError('Playback was blocked. Press play once more to start the radio.');
+    }
+  }
+  function pause() { state.wantsPlayback = false; audio.pause(); setPlaybackState(false); saveState(); }
   function togglePlay() { state.isPlaying ? pause() : play(); }
   function nextTrack() { if (!state.currentStation) return; stageNextSong({ autoplay: state.isPlaying, announce: true }); }
   function previousTrack() { if (audio.currentTime > 5) { audio.currentTime = 0; renderProgress(); return; } stageNextSong({ autoplay: state.isPlaying, announce: true }); }
@@ -158,7 +181,7 @@
   function tuneStation(station, { tuneIn = true } = {}) {
     if (!station) return;
     const next = chooseTrack(station, true); state.songsSinceAd = state.songsSinceAd;
-    if (tuneIn && station.adFrequency > 0 && Number(state.manifest.settings.tuneInAdChance) > 0 && Math.random() < Number(state.manifest.settings.tuneInAdChance)) { const ad = chooseAd(station); if (ad) { state.lastAdKey = ad.src; stageTrack(station, { ...ad, isAd: true }, { autoplay: state.isPlaying, announce: true }); return; } }
+    if (tuneIn && state.prefs.ads && station.adFrequency > 0 && Number(state.manifest.settings.tuneInAdChance) > 0 && Math.random() < Number(state.manifest.settings.tuneInAdChance)) { const ad = chooseAd(station); if (ad) { state.lastAdKey = ad.src; stageTrack(station, { ...ad, isAd: true }, { autoplay: state.isPlaying, announce: true }); return; } }
     stageTrack(station, next, { autoplay: state.isPlaying, announce: true });
   }
 
@@ -180,7 +203,7 @@
     $('#sheet-station').textContent = state.currentStation.name.toUpperCase(); $('#sheet-title').textContent = display.title; $('#sheet-artist').textContent = display.artist; $('#sheet-ad-label').textContent = state.currentItem?.isAd ? 'AD · Scrubbing disabled' : '';
     renderArt($('#sheet-art'), art); $('.sheet-panel').style.setProperty('--sheet-art', `url("${absoluteUrl(art)}")`); $('.sheet-panel').classList.toggle('is-playing', state.isPlaying); renderProgress(); updatePlayButtons();
     const bar = $('#now-playing-bar'); bar.innerHTML = `<div class="bar-inner"><div class="bar-track"><span class="bar-art"></span><span class="bar-copy"><strong>${escapeHtml(display.title)}</strong><span>${escapeHtml(display.artist)}${state.currentItem?.isAd ? ' · AD' : ''}</span></span></div><div class="bar-controls"><div class="transport"><button data-action="previous" aria-label="Previous track">◀◀</button><button class="play-button" data-action="toggle-play" aria-label="Play">▶</button><button data-action="next" aria-label="Next track">▶▶</button></div><div class="scrub-area"><input class="scrubber bar-scrubber" type="range" min="0" max="100" value="0" step=".1" aria-label="Seek through track"><div class="time-row"><span class="bar-elapsed">0:00</span><span class="bar-remaining">-0:00</span></div></div></div><div class="bar-volume"><span class="volume-icon">◒</span><input class="volume-slider" type="range" min="0" max="1" step=".01" value="${state.volume}" aria-label="Volume"><span class="ios-volume-note">Use your device volume</span></div><button class="bar-open" data-action="open-player" aria-label="Open now playing"></button></div>`;
-    renderArt($('.bar-art', bar), art); bindDynamicActions(bar); bindScrubbers();
+    renderArt($('.bar-art', bar), art); bindDynamicActions(bar); bindScrubbers(bar);
     const recent = state.stations.filter(station => station.id !== 'all').flatMap(station => station.tracks.slice(0, 2).map(track => ({ track, station }))).slice(0, 5); const listenTracks = $('#listen-tracks'); listenTracks.innerHTML = ''; recent.forEach(({ track, station }) => listenTracks.append(renderTrackRow(track, station)));
     const listenStations = $('#listen-stations'); listenStations.innerHTML = ''; state.stations.filter(station => station.id !== 'all').forEach(station => listenStations.append(renderStationCard(station)));
     const grid = $('#station-grid'); grid.innerHTML = ''; state.stations.forEach(station => grid.append(renderStationCard(station, true)));
@@ -190,15 +213,70 @@
   }
 
   function renderProgress() { const duration = Number.isFinite(audio.duration) ? audio.duration : 0; const position = Number.isFinite(audio.currentTime) ? audio.currentTime : 0; const percent = duration ? (position / duration) * 100 : 0; $$('.scrubber').forEach(input => { input.value = state.currentItem?.isAd ? 0 : percent; input.disabled = Boolean(state.currentItem?.isAd); }); $('#sheet-elapsed').textContent = formatTime(position); $('#sheet-remaining').textContent = `-${formatTime(Math.max(0, duration - position))}`; $$('.bar-elapsed').forEach(node => { node.textContent = formatTime(position); }); $$('.bar-remaining').forEach(node => { node.textContent = `-${formatTime(Math.max(0, duration - position))}`; }); updatePositionState(); }
-  function bindScrubbers() { $$('.scrubber').forEach(input => { input.addEventListener('input', () => { if (state.currentItem?.isAd || !Number.isFinite(audio.duration)) return; audio.currentTime = audio.duration * (Number(input.value) / 100); renderProgress(); }); }); }
-  function bindDynamicActions(root = document) { $$('[data-action]', root).forEach(button => { button.addEventListener('click', event => { event.stopPropagation(); const action = button.dataset.action; if (action === 'toggle-play') togglePlay(); if (action === 'next') nextTrack(); if (action === 'previous') previousTrack(); if (action === 'open-player') openPlayer(); if (action === 'close-player') closePlayer(); if (action === 'next-station') { const index = state.stations.findIndex(station => station.id === state.currentStation.id); tuneStation(state.stations[(index + 1) % state.stations.length]); } }); }); const volume = $('.volume-slider', root); if (volume) volume.addEventListener('input', () => { state.volume = Number(volume.value); audio.volume = state.volume; saveState(); }); }
+  /* Every bind runs against freshly rendered markup as well as the static shell, so each
+   * element is tagged once to keep repeated renders from stacking duplicate listeners. */
+  function bindOnce(element, run) { if (!element || element.dataset.bound) return; element.dataset.bound = '1'; run(); }
+  function bindScrubbers(root = document) { $$('.scrubber', root).forEach(input => bindOnce(input, () => { input.addEventListener('input', () => { if (state.currentItem?.isAd || !Number.isFinite(audio.duration)) return; audio.currentTime = audio.duration * (Number(input.value) / 100); renderProgress(); }); })); }
+  function bindDynamicActions(root = document) { $$('[data-action]', root).forEach(button => bindOnce(button, () => { button.addEventListener('click', event => { event.stopPropagation(); const action = button.dataset.action; if (action === 'toggle-play') togglePlay(); if (action === 'next') nextTrack(); if (action === 'previous') previousTrack(); if (action === 'open-player') openPlayer(); if (action === 'close-player') closePlayer(); if (action === 'open-settings') openSettings(); if (action === 'close-settings') closeSettings(); if (action === 'next-station') { const index = state.stations.findIndex(station => station.id === state.currentStation.id); tuneStation(state.stations[(index + 1) % state.stations.length]); } }); })); const volume = $('.volume-slider', root); bindOnce(volume, () => volume.addEventListener('input', () => { state.volume = Number(volume.value); audio.volume = state.volume; saveState(); })); }
   function renderSearch(query) { const results = $('#search-results'); if (!results) return; const term = query.toLowerCase().trim(); if (!term) { results.innerHTML = '<div class="empty-state">Search your radio library.</div>'; return; } const matches = []; state.stations.filter(station => station.id !== 'all').forEach(station => station.tracks.forEach(track => { if (`${track.title} ${track.artist} ${station.name}`.toLowerCase().includes(term)) matches.push({ track, station }); })); results.innerHTML = ''; if (!matches.length) { results.innerHTML = '<div class="empty-state">No signal found.</div>'; return; } matches.forEach(({ track, station }) => results.append(renderTrackRow(track, station))); }
   function escapeHtml(value) { return String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#039;' }[char])); }
   function announce(message) { const live = $('#live-region'); live.textContent = ''; window.setTimeout(() => { live.textContent = message; }, 20); }
   function updateStatus() { $('#sidebar-status').textContent = state.currentItem?.isAd ? 'Station ident' : (state.isPlaying ? 'Playing now' : 'Paused'); }
-  function showError(message) { $('#sidebar-status').textContent = message; announce(message); }
+  function showToast(message, isError = false) {
+    const toast = $('#toast'); if (!toast) return;
+    window.clearTimeout(state.toastTimer);
+    toast.textContent = message; toast.classList.toggle('is-error', isError); toast.hidden = false;
+    window.requestAnimationFrame(() => toast.classList.add('is-visible'));
+    state.toastTimer = window.setTimeout(() => {
+      toast.classList.remove('is-visible');
+      state.toastTimer = window.setTimeout(() => { toast.hidden = true; }, 320);
+    }, isError ? 7000 : 2600);
+  }
+  function clearToast() { const toast = $('#toast'); if (!toast || toast.hidden) return; window.clearTimeout(state.toastTimer); toast.classList.remove('is-visible'); state.toastTimer = window.setTimeout(() => { toast.hidden = true; }, 320); }
+  function showError(message) { $('#sidebar-status').textContent = message; showToast(message, true); announce(message); }
   function openPlayer() { $('#player-sheet').classList.add('is-open'); $('#player-sheet').setAttribute('aria-hidden', 'false'); }
   function closePlayer() { $('#player-sheet').classList.remove('is-open'); $('#player-sheet').setAttribute('aria-hidden', 'true'); }
+  function openSettings() { renderThemeOptions(); $('#settings-sheet').classList.add('is-open'); $('#settings-sheet').setAttribute('aria-hidden', 'false'); }
+  function closeSettings() { $('#settings-sheet').classList.remove('is-open'); $('#settings-sheet').setAttribute('aria-hidden', 'true'); }
+
+  /* --- Themes and preferences --------------------------------------------- */
+  function loadPrefs() {
+    let theme = 'apple';
+    try { theme = localStorage.getItem(THEME_KEY) || 'apple'; } catch {}
+    state.theme = THEMES.some(item => item.id === theme) ? theme : 'apple';
+    try { const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || 'null'); if (saved && typeof saved === 'object') state.prefs = { ...state.prefs, ...saved }; } catch {}
+  }
+  function savePrefs() { try { localStorage.setItem(PREFS_KEY, JSON.stringify(state.prefs)); } catch {} }
+  function applyTheme(id, { notify = false } = {}) {
+    const theme = THEMES.find(item => item.id === id) || THEMES[0];
+    state.theme = theme.id;
+    document.documentElement.dataset.theme = theme.id;
+    $('meta[name="theme-color"]')?.setAttribute('content', theme.bg);
+    try { localStorage.setItem(THEME_KEY, theme.id); } catch {}
+    renderThemeOptions();
+    if (notify) { showToast(`${theme.name} theme applied`); announce(`${theme.name} theme applied`); }
+  }
+  function renderThemeOptions() {
+    const container = $('#theme-options'); if (!container) return;
+    container.innerHTML = '';
+    THEMES.forEach(theme => {
+      const selected = theme.id === state.theme;
+      const option = document.createElement('button');
+      option.type = 'button';
+      option.className = `theme-option${selected ? ' is-selected' : ''}`;
+      option.setAttribute('role', 'radio');
+      option.setAttribute('aria-checked', String(selected));
+      option.style.cssText = `--o-bg:${theme.bg};--o-panel:${theme.panel};--o-accent:${theme.accent};--o-text:${theme.text};--o-radius:${theme.radius}`;
+      option.innerHTML = `<span class="theme-preview" aria-hidden="true"><span class="tp-side"></span><span class="tp-main"><span class="tp-line"></span><span class="tp-line short"></span><span class="tp-play"></span></span></span><span class="theme-label"><strong>${escapeHtml(theme.name)}</strong><small>${escapeHtml(theme.hint)}</small></span><span class="theme-check" aria-hidden="true">✓</span>`;
+      option.addEventListener('click', () => applyTheme(theme.id, { notify: true }));
+      container.append(option);
+    });
+  }
+  function setupSettings() {
+    const ads = $('#setting-ads');
+    if (ads) { ads.checked = state.prefs.ads !== false; ads.addEventListener('change', () => { state.prefs.ads = ads.checked; savePrefs(); showToast(ads.checked ? 'Station idents on' : 'Station idents off'); }); }
+    renderThemeOptions();
+  }
 
   function setupMediaSession() {
     if (!('mediaSession' in navigator)) return;
@@ -213,16 +291,26 @@
     window.setTimeout(() => { const uaSuggestsIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); state.volumeSupported = !uaSuggestsIOS && Math.abs(audio.volume - state.volume) < .1; $$('.volume-slider').forEach(input => { input.hidden = !state.volumeSupported; }); $$('.ios-volume-note').forEach(note => { note.style.display = state.volumeSupported ? 'none' : 'inline'; }); }, 0);
   }
   let lastSavedAt = 0; function saveStateIfDue() { const now = Date.now(); if (now - lastSavedAt > 4800) { saveState(); lastSavedAt = now; } }
-  function handlePlaybackFailure(reason) { if (state.currentItem?.isAd || !state.currentItem) return; state.consecutiveFailures += 1; console.warn(`${reason}:`, state.currentItem.src); if (state.consecutiveFailures >= 5) { setPlaybackState(false); showError('Five files failed in a row. Check your music folder.'); return; } stageNextSong({ autoplay: state.isPlaying, announce: false }); }
+  function handlePlaybackFailure(reason) {
+    if (!state.currentItem) return;
+    state.consecutiveFailures += 1;
+    console.warn(`${reason}:`, state.currentItem.src);
+    // A broken ident should never strand the station, so it falls through to a song too.
+    if (state.consecutiveFailures >= 5) { setPlaybackState(false); state.wantsPlayback = false; showError(fileProtocolHint() || 'Five files in a row failed to load. Check the music folder.'); return; }
+    stageNextSong({ autoplay: state.wantsPlayback, announce: false });
+  }
+  function fileProtocolHint() { return location.protocol === 'file:' ? 'No audio could be loaded from disk. Serve the folder over http:// instead of opening the file directly.' : ''; }
 
   function setupEvents() {
     $$('[data-view]').forEach(button => button.addEventListener('click', () => setView(button.dataset.view)));
-    bindDynamicActions(); $('#search-input').addEventListener('input', event => renderSearch(event.target.value));
-    document.addEventListener('keydown', event => { if (event.target.matches('input')) return; if (event.code === 'Space') { event.preventDefault(); togglePlay(); } if (event.key === 'ArrowRight' && event.shiftKey) nextTrack(); else if (event.key === 'ArrowLeft' && event.shiftKey) previousTrack(); else if (event.key === 'ArrowRight') seekBy(10); else if (event.key === 'ArrowLeft') seekBy(-10); else if (event.key === '[') { const index = state.stations.findIndex(station => station.id === state.currentStation.id); tuneStation(state.stations[(index - 1 + state.stations.length) % state.stations.length]); } else if (event.key === ']') { const index = state.stations.findIndex(station => station.id === state.currentStation.id); tuneStation(state.stations[(index + 1) % state.stations.length]); } });
+    bindDynamicActions(); bindScrubbers(); $('#search-input').addEventListener('input', event => renderSearch(event.target.value));
+    document.addEventListener('keydown', event => { if (event.key === 'Escape') { closeSettings(); closePlayer(); return; } if (event.target.matches('input')) return; if (event.code === 'Space') { event.preventDefault(); togglePlay(); } if (event.key === 'ArrowRight' && event.shiftKey) nextTrack(); else if (event.key === 'ArrowLeft' && event.shiftKey) previousTrack(); else if (event.key === 'ArrowRight') seekBy(10); else if (event.key === 'ArrowLeft') seekBy(-10); else if (event.key === '[') { const index = state.stations.findIndex(station => station.id === state.currentStation.id); tuneStation(state.stations[(index - 1 + state.stations.length) % state.stations.length]); } else if (event.key === ']') { const index = state.stations.findIndex(station => station.id === state.currentStation.id); tuneStation(state.stations[(index + 1) % state.stations.length]); } });
     window.addEventListener('pause', saveState); window.addEventListener('pagehide', saveState);
     let touchStart = 0; $('.sheet-panel').addEventListener('touchstart', event => { touchStart = event.touches[0].clientY; }, { passive: true }); $('.sheet-panel').addEventListener('touchend', event => { if (event.changedTouches[0].clientY - touchStart > 80) closePlayer(); }, { passive: true });
   }
 
-  async function init() { await loadManifest(); restoreState(); setupAudio(); setupMediaSession(); setupEvents(); renderAll(); setView('listen'); }
+  /* setupAudio runs before the first track is staged so a file that fails on load is
+   * caught by the error handler instead of failing silently. */
+  async function init() { loadPrefs(); applyTheme(state.theme); await loadManifest(); setupAudio(); restoreState(); setupMediaSession(); setupEvents(); setupSettings(); renderAll(); setView('listen'); }
   init();
 })();

@@ -44,6 +44,20 @@ Then open [http://localhost:8000](http://localhost:8000). For GitHub Pages, crea
 
 Use HTTPS in production. iPhone lock-screen controls and the most reliable background playback behavior require HTTPS, and the best experience comes from using Safari's Share → Add to Home Screen, then launching the standalone Radio app from the Home Screen.
 
+## Themes
+
+Open **Settings** (the gear in the header, or the sidebar entry) to switch skins. The choice is saved in `localStorage` and applied before first paint, so it survives reloads without flashing.
+
+| Theme | Look |
+| --- | --- |
+| Apple Music | The original red accent, frosted bar, soft 12px radii. Follows your system light/dark setting. |
+| Spotify | Signal green, charcoal panels, tighter radii, green play buttons that lift on hover. |
+| AMOLED | True black everywhere, monochrome accent, hairline borders, grayscale artwork that colors in on hover, and slower minimal motion. |
+
+Every skin is driven by CSS custom properties in the `:root[data-theme="…"]` blocks at the top of `styles.css`, so adding a fourth is a matter of copying a token block and appending an entry to `THEMES` in `app.js`.
+
+Settings also carries a **Station idents** switch that mutes ad breaks without editing the manifest.
+
 ## Playback notes
 
 The player keeps one long-lived audio element for playback, uses the Media Session API, never pauses because the page is hidden, and preloads the next track in a separate audio element without playing it. The optional service worker is not registered by default; if you enable it, keep its audio/range-request bypass intact.
