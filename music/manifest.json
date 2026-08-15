@@ -1,0 +1,406 @@
+{
+  "settings": {
+    "forceAdAfterSongs": 4,
+    "tuneInAdChance": 0.15,
+    "defaultVolume": 0.7
+  },
+  "sharedAdSets": [
+    {
+      "name": "Useless Facts",
+      "weight": 1
+    }
+  ],
+  "adSets": [
+    {
+      "name": "AI Reference",
+      "art": "art/astral-icon.png",
+      "clips": [
+        {
+          "title": "AI Slop (AD) (Vocals)",
+          "src": "music/ADS/AI Reference/AI Slop (AD) (Vocals).wav"
+        },
+        {
+          "title": "Suno Creds",
+          "src": "music/ADS/AI Reference/Suno Creds.mp3"
+        },
+        {
+          "title": "Thank you suno",
+          "src": "music/ADS/AI Reference/Thank you suno.mp3"
+        },
+        {
+          "title": "You're welcome",
+          "src": "music/ADS/AI Reference/You're welcome.wav"
+        }
+      ]
+    },
+    {
+      "name": "Funny",
+      "art": "art/astral-icon.png",
+      "clips": [
+        {
+          "title": "Generic Dating App",
+          "src": "music/ADS/Funny/Generic Dating App.mp3"
+        },
+        {
+          "title": "Medical Billing Mystery Box",
+          "src": "music/ADS/Funny/Medical Billing Mystery Box.mp3"
+        },
+        {
+          "title": "Monthly Plus Subscription",
+          "src": "music/ADS/Funny/Monthly Plus Subscription.mp3"
+        },
+        {
+          "title": "payday",
+          "src": "music/ADS/Funny/payday.mp3"
+        },
+        {
+          "title": "Self Checkout",
+          "src": "music/ADS/Funny/Self Checkout.mp3"
+        },
+        {
+          "title": "Streaming",
+          "src": "music/ADS/Funny/Streaming.mp3"
+        },
+        {
+          "title": "suprise subscription",
+          "src": "music/ADS/Funny/suprise subscription.mp3"
+        }
+      ]
+    },
+    {
+      "name": "Useless Facts",
+      "art": "art/astral-icon.png",
+      "clips": [
+        {
+          "title": "Lights Fact",
+          "src": "music/ADS/Useless Facts/Lights Fact.mp3"
+        },
+        {
+          "title": "Useless Facts Pregnancy",
+          "src": "music/ADS/Useless Facts/Useless Facts Pregnancy.mp3"
+        },
+        {
+          "title": "Water Fact",
+          "src": "music/ADS/Useless Facts/Water Fact.mp3"
+        }
+      ]
+    }
+  ],
+  "stations": [
+    {
+      "name": "Combat",
+      "art": "art/astral.png",
+      "adFrequency": 0,
+      "adSets": [
+        "AI Reference"
+      ],
+      "tracks": [
+        {
+          "title": "AAAAAAAAAAAAAAAAAA",
+          "artist": "Me",
+          "src": "music/Combat/AAAAAAAAAAAAAAAAAA.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Angry Nylon Guitar",
+          "artist": "Me",
+          "src": "music/Combat/Angry Nylon Guitar.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Ascending",
+          "artist": "Me",
+          "src": "music/Combat/Ascending.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Ashes of the Crown",
+          "artist": "Me",
+          "src": "music/Combat/Ashes of the Crown.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Battle In The Sky",
+          "artist": "Me",
+          "src": "music/Combat/Battle In The Sky.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Cathedral After Midnight",
+          "artist": "Me",
+          "src": "music/Combat/Cathedral After Midnight.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Cinematic E Phrygian",
+          "artist": "Me",
+          "src": "music/Combat/Cinematic E Phrygian.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Forgotten",
+          "artist": "Me",
+          "src": "music/Combat/Forgotten.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Resonance",
+          "artist": "Me",
+          "src": "music/Combat/Resonance.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Warning of the Damned",
+          "artist": "Me",
+          "src": "music/Combat/Warning of the Damned.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Wheeeeeeeeee",
+          "artist": "Me",
+          "src": "music/Combat/Wheeeeeeeeee.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Wtf",
+          "artist": "Me",
+          "src": "music/Combat/Wtf.mp3",
+          "weight": 1
+        }
+      ]
+    },
+    {
+      "name": "Lofi",
+      "art": "art/astral-icon.png",
+      "adFrequency": 0.12,
+      "adSets": [
+        "Useless Facts"
+      ],
+      "tracks": [
+        {
+          "title": "Acoustic indie",
+          "artist": "Me",
+          "src": "music/Lofi/Acoustic indie.mp3",
+          "weight": 1
+        },
+        {
+          "title": "After the Save Point",
+          "artist": "Me",
+          "src": "music/Lofi/After the Save Point.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Be Alright",
+          "artist": "Me",
+          "src": "music/Lofi/Be Alright.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Chillin",
+          "artist": "Me",
+          "src": "music/Lofi/Chillin.mp3",
+          "weight": 1
+        },
+        {
+          "title": "City Late Night",
+          "artist": "Me",
+          "src": "music/Lofi/City Late Night.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Dive Bar in Brooklyn",
+          "artist": "Me",
+          "src": "music/Lofi/Dive Bar in Brooklyn.mp3",
+          "weight": 1
+        },
+        {
+          "title": "E Minor Licks",
+          "artist": "Me",
+          "src": "music/Lofi/E Minor Licks.mp3",
+          "weight": 1
+        },
+        {
+          "title": "gUiTaR gO wAhH",
+          "artist": "Me",
+          "src": "music/Lofi/gUiTaR gO wAhH.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Guitars Have Frets",
+          "artist": "Me",
+          "src": "music/Lofi/Guitars Have Frets.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Lamp",
+          "artist": "Me",
+          "src": "music/Lofi/Lamp.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Lofi Lullabies",
+          "artist": "Me",
+          "src": "music/Lofi/Lofi Lullabies.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Midnight Blues",
+          "artist": "Me",
+          "src": "music/Lofi/Midnight Blues.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Orbit Drift",
+          "artist": "Me",
+          "src": "music/Lofi/Orbit Drift.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Relaxing Pop In E Minor",
+          "artist": "Me",
+          "src": "music/Lofi/Relaxing Pop In E Minor.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Save State",
+          "artist": "Me",
+          "src": "music/Lofi/Save State.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Sunset",
+          "artist": "Me",
+          "src": "music/Lofi/Sunset.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Time and Tide",
+          "artist": "Me",
+          "src": "music/Lofi/Time and Tide.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Vibes",
+          "artist": "Me",
+          "src": "music/Lofi/Vibes.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Wait What",
+          "artist": "Me",
+          "src": "music/Lofi/Wait What.mp3",
+          "weight": 1
+        },
+        {
+          "title": "When",
+          "artist": "Me",
+          "src": "music/Lofi/When.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Wind Guitar",
+          "artist": "Me",
+          "src": "music/Lofi/Wind Guitar.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Yayy Cool Guitar E Minor",
+          "artist": "Me",
+          "src": "music/Lofi/Yayy Cool Guitar E Minor.mp3",
+          "weight": 1
+        }
+      ]
+    },
+    {
+      "name": "None",
+      "art": "art/astral-icon.png",
+      "adFrequency": 0,
+      "adSets": [],
+      "tracks": [
+        {
+          "title": "",
+          "artist": "Me",
+          "src": "music/None/-.wav",
+          "weight": 1
+        }
+      ]
+    },
+    {
+      "name": "Songs",
+      "art": "art/astral-icon.png",
+      "adFrequency": 0.2,
+      "adSets": [
+        "Funny",
+        "AI Reference"
+      ],
+      "tracks": [
+        {
+          "title": "False",
+          "artist": "Me",
+          "src": "music/Songs/False.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Havent Felt Like Myself WIP",
+          "artist": "Me",
+          "src": "music/Songs/Havent Felt Like Myself WIP.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Keep Moving Needs Editing",
+          "artist": "Me",
+          "src": "music/Songs/Keep Moving Needs Editing.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Late Night Lofi",
+          "artist": "Me",
+          "src": "music/Songs/Late Night Lofi.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Midnight Orbit",
+          "artist": "Me",
+          "src": "music/Songs/Midnight Orbit.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Never Be Mine",
+          "artist": "Me",
+          "src": "music/Songs/Never Be Mine.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Never Knew Me At All",
+          "artist": "Me",
+          "src": "music/Songs/Never Knew Me At All.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Not You",
+          "artist": "Me",
+          "src": "music/Songs/Not You.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Regular At Your Bar",
+          "artist": "Me",
+          "src": "music/Songs/Regular At Your Bar.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Retire",
+          "artist": "Me",
+          "src": "music/Songs/Retire.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Soft Steps Heavy Thoughts",
+          "artist": "Me",
+          "src": "music/Songs/Soft Steps Heavy Thoughts.mp3",
+          "weight": 1
+        }
+      ]
+    }
+  ]
+}

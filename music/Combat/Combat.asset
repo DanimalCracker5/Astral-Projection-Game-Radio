@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cfccf3b932d0e9d469f4fc004bfdf639, type: 3}
+  m_Name: Combat
+  m_EditorClassIdentifier: 
+  stationName: Combat
+  songs:
+  - {fileID: 8300000, guid: 4d2e067291a43c141bc1852e9413c4e8, type: 3}
+  - {fileID: 8300000, guid: d014b517c64a7df45bd95ca519f8ae66, type: 3}
+  - {fileID: 8300000, guid: 0656213ec595cf94692c059f4653d9ff, type: 3}
+  - {fileID: 8300000, guid: 678719eb2c91194438f08b6103df68d8, type: 3}
+  - {fileID: 8300000, guid: 7abf4bf6f97d03b41a3aae589e2e50cf, type: 3}
+  - {fileID: 8300000, guid: 8d86732ee47f9aa4a9ea8475639ab989, type: 3}
+  - {fileID: 8300000, guid: 24fee6ea5d7c1514aa9d68b1adbc8cf4, type: 3}
+  - {fileID: 8300000, guid: bdea847d4fbaf074486777f4c0f61b35, type: 3}
+  - {fileID: 8300000, guid: f58408d4d9ef2314a9456fbfc718ade1, type: 3}
+  - {fileID: 8300000, guid: 24f78be01cb526c47b9f556e14bde325, type: 3}
+  - {fileID: 8300000, guid: 951175c53b45fcd4484d9f8925db5721, type: 3}
+  - {fileID: 8300000, guid: 8dc8d43a7cc349b4c9c1b6f97ed85254, type: 3}
+  songWeightOverrides: []
+  adSets: []
+  ads: []
+  adFrequency: 0.2

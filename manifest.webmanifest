@@ -1,0 +1,12 @@
+{
+  "name": "Radio",
+  "short_name": "Radio",
+  "description": "A personal weighted web radio player.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [
+    { "src": "icons/astral-icon.png", "sizes": "1250x1250", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

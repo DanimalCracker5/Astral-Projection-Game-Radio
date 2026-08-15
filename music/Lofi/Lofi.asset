@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cfccf3b932d0e9d469f4fc004bfdf639, type: 3}
+  m_Name: Lofi
+  m_EditorClassIdentifier: 
+  stationName: Lofi
+  songs:
+  - {fileID: 8300000, guid: 0750b98149fe8e74497f90414481fadb, type: 3}
+  - {fileID: 8300000, guid: 7f7519f007debc6418b5ea5c4600f5eb, type: 3}
+  - {fileID: 8300000, guid: 8a4ee2c28e45b5f479a661937e991e02, type: 3}
+  - {fileID: 8300000, guid: dc8127f2c0fc6bf4d86ea64c52d23de0, type: 3}
+  - {fileID: 8300000, guid: c8b13300b7d44bc42a6e32f822e79b90, type: 3}
+  - {fileID: 8300000, guid: 8d5bfba18b8624940a69fce7dd6040c0, type: 3}
+  - {fileID: 8300000, guid: 29b512de1e1e2144cbc0247711cc59ac, type: 3}
+  - {fileID: 8300000, guid: 3eeed8b947c68174dab56741267db9b9, type: 3}
+  - {fileID: 8300000, guid: 28e22bd14241e024aa6e256607183335, type: 3}
+  - {fileID: 8300000, guid: 1fab16108b1810441949555ba06bd958, type: 3}
+  - {fileID: 8300000, guid: e526303de09a952409000d8ad57841a5, type: 3}
+  - {fileID: 8300000, guid: 2c66a67e46c4d0345956c9f915377369, type: 3}
+  - {fileID: 8300000, guid: 93e5d63eeff7e284da8f56cf593d888d, type: 3}
+  - {fileID: 8300000, guid: b48094dde08143a4c9c8095fd7708fc3, type: 3}
+  - {fileID: 8300000, guid: f363e9d492eb4b944baa1e4ec13cab56, type: 3}
+  - {fileID: 8300000, guid: 1ed14a30eef6dea459ed924d16d51ae3, type: 3}
+  - {fileID: 8300000, guid: 7e99aabe243edf24baf6cbae7fba2b17, type: 3}
+  - {fileID: 8300000, guid: ae6a88add16d5604d8719fe4655a92be, type: 3}
+  - {fileID: 8300000, guid: 7be25da4aa3a27c49b9d8c3dbad99f40, type: 3}
+  - {fileID: 8300000, guid: c1a04b10a81f0ab498a49f378f039026, type: 3}
+  - {fileID: 8300000, guid: e961d45938b7922489982f752b4577f5, type: 3}
+  - {fileID: 8300000, guid: ed6d6ff6cbdccd54f9a4b2b3ad67ecb7, type: 3}
+  songWeightOverrides: []
+  adSets:
+  - {fileID: 11400000, guid: 5132c7e295c540bd9794edcf1e0cd54d, type: 2}
+  - {fileID: 11400000, guid: d08154496b2240d8a51cce40e5f6ee0f, type: 2}
+  - {fileID: 11400000, guid: 47ee3ae3c6bd4fa4a743d00da71a32e0, type: 2}
+  ads: []
+  adFrequency: 0.25

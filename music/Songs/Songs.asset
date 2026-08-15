@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cfccf3b932d0e9d469f4fc004bfdf639, type: 3}
+  m_Name: Songs
+  m_EditorClassIdentifier: 
+  stationName: Songs
+  songs:
+  - {fileID: 8300000, guid: 6f6eedc5c87dc44438851e974806dcc0, type: 3}
+  - {fileID: 8300000, guid: 33f4d34f4817d0a4196c3d808ff8f296, type: 3}
+  - {fileID: 8300000, guid: e3b80b61a3d44f140bdeaa2c98232eef, type: 3}
+  - {fileID: 8300000, guid: 09fee1a4810613045b2fb7115f4647f5, type: 3}
+  - {fileID: 8300000, guid: bc21767b27737dd468154c59872579d7, type: 3}
+  - {fileID: 8300000, guid: 62eadf1c333bf8d4a8f6b1981c20be9e, type: 3}
+  - {fileID: 8300000, guid: cf5670b0aebb57c4badba8eb7f998f44, type: 3}
+  - {fileID: 8300000, guid: d98dc6e143d090c49af71d074ca4003e, type: 3}
+  - {fileID: 8300000, guid: ef816cfcf3656f943bef293adf577c56, type: 3}
+  - {fileID: 8300000, guid: 3473c97fb242f8447ac6e7a037d6bd67, type: 3}
+  - {fileID: 8300000, guid: d2bafe4a2da95e047aabe7dcbd7a4344, type: 3}
+  songWeightOverrides: []
+  adSets:
+  - {fileID: 11400000, guid: 5132c7e295c540bd9794edcf1e0cd54d, type: 2}
+  - {fileID: 11400000, guid: d08154496b2240d8a51cce40e5f6ee0f, type: 2}
+  - {fileID: 11400000, guid: 47ee3ae3c6bd4fa4a743d00da71a32e0, type: 2}
+  ads: []
+  adFrequency: 0.33

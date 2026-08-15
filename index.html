@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Radio</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="art/astral-icon.png" type="image/png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Primary navigation">
+      <div class="brand"><span class="brand-mark"><img src="art/astral-icon.png" alt=""></span><span>Radio</span></div>
+      <nav class="main-nav">
+        <button class="nav-item is-active" data-view="listen" aria-current="page"><span class="nav-icon">◉</span><span>Listen Now</span></button>
+        <button class="nav-item" data-view="stations"><span class="nav-icon">▦</span><span>Stations</span></button>
+        <button class="nav-item" data-view="library"><span class="nav-icon">♫</span><span>Library</span></button>
+        <button class="nav-item" data-view="search"><span class="nav-icon">⌕</span><span>Search</span></button>
+      </nav>
+      <div class="sidebar-station-note">
+        <span class="eyebrow">ON AIR</span>
+        <strong id="sidebar-station">Radio</strong>
+        <span id="sidebar-status">Ready when you are</span>
+      </div>
+      <div class="sidebar-player" id="sidebar-player"></div>
+    </aside>
+
+    <main class="content-pane">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow" id="view-kicker">PERSONAL RADIO</p>
+          <h1 id="view-title">Listen Now</h1>
+        </div>
+        <button class="round-button mobile-search-button" data-view="search" aria-label="Search"><span>⌕</span></button>
+      </header>
+      <div class="views">
+        <section class="view is-visible" id="view-listen" data-view-panel="listen" aria-labelledby="view-title">
+          <div class="hero-copy">
+            <p class="section-label">YOUR SOUNDTRACK</p>
+            <h2>Find your<br><em>frequency.</em></h2>
+            <p class="hero-description">A private signal from somewhere just beyond the ordinary.</p>
+          </div>
+          <div class="section-heading"><h3>Stations</h3><button class="text-button" data-view="stations">See All</button></div>
+          <div class="station-rail" id="listen-stations" aria-label="Stations"></div>
+          <div class="section-heading recent-heading"><h3>Recently tuned</h3><button class="text-button" data-view="library">See Library</button></div>
+          <div class="track-list compact-list" id="listen-tracks"></div>
+        </section>
+
+        <section class="view" id="view-stations" data-view-panel="stations" aria-labelledby="view-title" hidden>
+          <div class="section-intro"><p>Choose a station. Every frequency is weighted, shuffled, and always a little different.</p></div>
+          <div class="station-grid" id="station-grid"></div>
+        </section>
+
+        <section class="view" id="view-library" data-view-panel="library" aria-labelledby="view-title" hidden>
+          <div class="library-toolbar"><p id="library-count">0 tracks</p><span class="toolbar-dot"></span><p>Weighted radio library</p></div>
+          <div id="library-groups"></div>
+        </section>
+
+        <section class="view" id="view-search" data-view-panel="search" aria-labelledby="view-title" hidden>
+          <label class="search-field"><span aria-hidden="true">⌕</span><input id="search-input" type="search" placeholder="Artists, songs, stations" autocomplete="off"></label>
+          <div class="search-results" id="search-results"><div class="empty-state">Search your radio library.</div></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div class="now-playing-bar" id="now-playing-bar" aria-label="Now playing"></div>
+  <nav class="mobile-tabs" aria-label="Mobile navigation">
+    <button class="nav-item is-active" data-view="listen"><span class="nav-icon">◉</span><span>Listen Now</span></button>
+    <button class="nav-item" data-view="stations"><span class="nav-icon">▦</span><span>Stations</span></button>
+    <button class="nav-item" data-view="library"><span class="nav-icon">♫</span><span>Library</span></button>
+    <button class="nav-item" data-view="search"><span class="nav-icon">⌕</span><span>Search</span></button>
+  </nav>
+
+  <div class="player-sheet" id="player-sheet" aria-hidden="true">
+    <div class="sheet-backdrop" data-action="close-player"></div>
+    <section class="sheet-panel" role="dialog" aria-modal="true" aria-label="Now playing">
+      <div class="grab-handle" aria-hidden="true"></div>
+      <button class="sheet-close" data-action="close-player" aria-label="Close player">⌄</button>
+      <div class="sheet-station" id="sheet-station">RADIO</div>
+      <div class="sheet-art-wrap"><div class="artwork sheet-art" id="sheet-art"></div></div>
+      <div class="sheet-meta"><div><h2 id="sheet-title">Ready to tune in</h2><p id="sheet-artist">Personal Radio</p></div><button class="round-button sheet-more" aria-label="More options">•••</button></div>
+      <div class="scrub-area"><input class="scrubber sheet-scrubber" id="sheet-scrubber" type="range" min="0" max="100" value="0" step="0.1" aria-label="Seek through track"><div class="time-row"><span id="sheet-elapsed">0:00</span><span id="sheet-remaining">-0:00</span></div></div>
+      <div class="transport large-transport"><button data-action="previous" aria-label="Previous track">◀◀</button><button class="play-button large-play" data-action="toggle-play" aria-label="Play">▶</button><button data-action="next" aria-label="Next track">▶▶</button></div>
+      <div class="sheet-footer"><span id="sheet-ad-label"></span><button class="sheet-station-action" data-action="next-station">Tune another station</button></div>
+    </section>
+  </div>
+
+  <div class="live-region" id="live-region" aria-live="polite" aria-atomic="true"></div>
+  <audio id="radio-audio" playsinline preload="auto" crossorigin="anonymous"></audio>
+  <audio id="radio-preload" preload="auto" crossorigin="anonymous" aria-hidden="true"></audio>
+  <script type="application/json" id="embedded-manifest">{
+  "settings": {
+    "forceAdAfterSongs": 4,
+    "tuneInAdChance": 0.15,
+    "defaultVolume": 0.7
+  },
+  "sharedAdSets": [
+    {
+      "name": "Useless Facts",
+      "weight": 1
+    }
+  ],
+  "adSets": [
+    {
+      "name": "AI Reference",
+      "art": "art/astral-icon.png",
+      "clips": [
+        {
+          "title": "AI Slop (AD) (Vocals)",
+          "src": "music/ADS/AI Reference/AI Slop (AD) (Vocals).wav"
+        },
+        {
+          "title": "Suno Creds",
+          "src": "music/ADS/AI Reference/Suno Creds.mp3"
+        },
+        {
+          "title": "Thank you suno",
+          "src": "music/ADS/AI Reference/Thank you suno.mp3"
+        },
+        {
+          "title": "You're welcome",
+          "src": "music/ADS/AI Reference/You're welcome.wav"
+        }
+      ]
+    },
+    {
+      "name": "Funny",
+      "art": "art/astral-icon.png",
+      "clips": [
+        {
+          "title": "Generic Dating App",
+          "src": "music/ADS/Funny/Generic Dating App.mp3"
+        },
+        {
+          "title": "Medical Billing Mystery Box",
+          "src": "music/ADS/Funny/Medical Billing Mystery Box.mp3"
+        },
+        {
+          "title": "Monthly Plus Subscription",
+          "src": "music/ADS/Funny/Monthly Plus Subscription.mp3"
+        },
+        {
+          "title": "payday",
+          "src": "music/ADS/Funny/payday.mp3"
+        },
+        {
+          "title": "Self Checkout",
+          "src": "music/ADS/Funny/Self Checkout.mp3"
+        },
+        {
+          "title": "Streaming",
+          "src": "music/ADS/Funny/Streaming.mp3"
+        },
+        {
+          "title": "suprise subscription",
+          "src": "music/ADS/Funny/suprise subscription.mp3"
+        }
+      ]
+    },
+    {
+      "name": "Useless Facts",
+      "art": "art/astral-icon.png",
+      "clips": [
+        {
+          "title": "Lights Fact",
+          "src": "music/ADS/Useless Facts/Lights Fact.mp3"
+        },
+        {
+          "title": "Useless Facts Pregnancy",
+          "src": "music/ADS/Useless Facts/Useless Facts Pregnancy.mp3"
+        },
+        {
+          "title": "Water Fact",
+          "src": "music/ADS/Useless Facts/Water Fact.mp3"
+        }
+      ]
+    }
+  ],
+  "stations": [
+    {
+      "name": "Combat",
+      "art": "art/astral.png",
+      "adFrequency": 0,
+      "adSets": [
+        "AI Reference"
+      ],
+      "tracks": [
+        {
+          "title": "AAAAAAAAAAAAAAAAAA",
+          "artist": "Me",
+          "src": "music/Combat/AAAAAAAAAAAAAAAAAA.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Angry Nylon Guitar",
+          "artist": "Me",
+          "src": "music/Combat/Angry Nylon Guitar.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Ascending",
+          "artist": "Me",
+          "src": "music/Combat/Ascending.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Ashes of the Crown",
+          "artist": "Me",
+          "src": "music/Combat/Ashes of the Crown.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Battle In The Sky",
+          "artist": "Me",
+          "src": "music/Combat/Battle In The Sky.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Cathedral After Midnight",
+          "artist": "Me",
+          "src": "music/Combat/Cathedral After Midnight.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Cinematic E Phrygian",
+          "artist": "Me",
+          "src": "music/Combat/Cinematic E Phrygian.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Forgotten",
+          "artist": "Me",
+          "src": "music/Combat/Forgotten.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Resonance",
+          "artist": "Me",
+          "src": "music/Combat/Resonance.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Warning of the Damned",
+          "artist": "Me",
+          "src": "music/Combat/Warning of the Damned.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Wheeeeeeeeee",
+          "artist": "Me",
+          "src": "music/Combat/Wheeeeeeeeee.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Wtf",
+          "artist": "Me",
+          "src": "music/Combat/Wtf.mp3",
+          "weight": 1
+        }
+      ]
+    },
+    {
+      "name": "Lofi",
+      "art": "art/astral-icon.png",
+      "adFrequency": 0.12,
+      "adSets": [
+        "Useless Facts"
+      ],
+      "tracks": [
+        {
+          "title": "Acoustic indie",
+          "artist": "Me",
+          "src": "music/Lofi/Acoustic indie.mp3",
+          "weight": 1
+        },
+        {
+          "title": "After the Save Point",
+          "artist": "Me",
+          "src": "music/Lofi/After the Save Point.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Be Alright",
+          "artist": "Me",
+          "src": "music/Lofi/Be Alright.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Chillin",
+          "artist": "Me",
+          "src": "music/Lofi/Chillin.mp3",
+          "weight": 1
+        },
+        {
+          "title": "City Late Night",
+          "artist": "Me",
+          "src": "music/Lofi/City Late Night.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Dive Bar in Brooklyn",
+          "artist": "Me",
+          "src": "music/Lofi/Dive Bar in Brooklyn.mp3",
+          "weight": 1
+        },
+        {
+          "title": "E Minor Licks",
+          "artist": "Me",
+          "src": "music/Lofi/E Minor Licks.mp3",
+          "weight": 1
+        },
+        {
+          "title": "gUiTaR gO wAhH",
+          "artist": "Me",
+          "src": "music/Lofi/gUiTaR gO wAhH.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Guitars Have Frets",
+          "artist": "Me",
+          "src": "music/Lofi/Guitars Have Frets.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Lamp",
+          "artist": "Me",
+          "src": "music/Lofi/Lamp.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Lofi Lullabies",
+          "artist": "Me",
+          "src": "music/Lofi/Lofi Lullabies.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Midnight Blues",
+          "artist": "Me",
+          "src": "music/Lofi/Midnight Blues.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Orbit Drift",
+          "artist": "Me",
+          "src": "music/Lofi/Orbit Drift.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Relaxing Pop In E Minor",
+          "artist": "Me",
+          "src": "music/Lofi/Relaxing Pop In E Minor.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Save State",
+          "artist": "Me",
+          "src": "music/Lofi/Save State.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Sunset",
+          "artist": "Me",
+          "src": "music/Lofi/Sunset.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Time and Tide",
+          "artist": "Me",
+          "src": "music/Lofi/Time and Tide.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Vibes",
+          "artist": "Me",
+          "src": "music/Lofi/Vibes.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Wait What",
+          "artist": "Me",
+          "src": "music/Lofi/Wait What.mp3",
+          "weight": 1
+        },
+        {
+          "title": "When",
+          "artist": "Me",
+          "src": "music/Lofi/When.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Wind Guitar",
+          "artist": "Me",
+          "src": "music/Lofi/Wind Guitar.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Yayy Cool Guitar E Minor",
+          "artist": "Me",
+          "src": "music/Lofi/Yayy Cool Guitar E Minor.mp3",
+          "weight": 1
+        }
+      ]
+    },
+    {
+      "name": "None",
+      "art": "art/astral-icon.png",
+      "adFrequency": 0,
+      "adSets": [],
+      "tracks": [
+        {
+          "title": "",
+          "artist": "Me",
+          "src": "music/None/-.wav",
+          "weight": 1
+        }
+      ]
+    },
+    {
+      "name": "Songs",
+      "art": "art/astral-icon.png",
+      "adFrequency": 0.2,
+      "adSets": [
+        "Funny",
+        "AI Reference"
+      ],
+      "tracks": [
+        {
+          "title": "False",
+          "artist": "Me",
+          "src": "music/Songs/False.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Havent Felt Like Myself WIP",
+          "artist": "Me",
+          "src": "music/Songs/Havent Felt Like Myself WIP.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Keep Moving Needs Editing",
+          "artist": "Me",
+          "src": "music/Songs/Keep Moving Needs Editing.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Late Night Lofi",
+          "artist": "Me",
+          "src": "music/Songs/Late Night Lofi.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Midnight Orbit",
+          "artist": "Me",
+          "src": "music/Songs/Midnight Orbit.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Never Be Mine",
+          "artist": "Me",
+          "src": "music/Songs/Never Be Mine.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Never Knew Me At All",
+          "artist": "Me",
+          "src": "music/Songs/Never Knew Me At All.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Not You",
+          "artist": "Me",
+          "src": "music/Songs/Not You.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Regular At Your Bar",
+          "artist": "Me",
+          "src": "music/Songs/Regular At Your Bar.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Retire",
+          "artist": "Me",
+          "src": "music/Songs/Retire.mp3",
+          "weight": 1
+        },
+        {
+          "title": "Soft Steps Heavy Thoughts",
+          "artist": "Me",
+          "src": "music/Songs/Soft Steps Heavy Thoughts.mp3",
+          "weight": 1
+        }
+      ]
+    }
+  ]
+}</script>
+  <script src="app.js"></script>
+</body>
+</html>
