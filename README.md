@@ -50,23 +50,27 @@ Use HTTPS in production. iPhone lock-screen controls and the most reliable backg
 
 ### Themes
 
+Named for their palette rather than for any product they resemble.
+
 | Theme | Look |
 | --- | --- |
-| Apple Music | The original red accent and soft 12px radii. The only skin that follows your system light/dark setting. |
-| Spotify | Signal green, charcoal panels, tight radii, green play buttons that lift on hover. |
-| YouTube Music | Near-black surfaces, hot red accent, pill-shaped navigation. |
-| SoundCloud | The one light theme — daylight chrome, orange accent, square corners. |
-| TIDAL | Black with cyan hairlines, 2px radii, uppercase letterspaced headings. |
-| Deezer | Deep violet panels, 14px radii, cards that bounce on hover. |
+| Red | The default. Crimson accent, soft 12px radii. The only skin that follows your system light/dark setting. |
+| Green | Signal green, charcoal panels, tight radii, pill buttons that lift on hover. |
+| Ruby | Near-black surfaces, hot red accent, pill-shaped navigation. |
+| Orange | The one light theme — daylight chrome, orange accent, square corners. |
+| Cyan | Black with neon hairlines, 2px radii, uppercase letterspaced headings. |
+| Violet | Deep purple panels, 14px radii, cards that bounce on hover. |
 | AMOLED | True black, monochrome accent, hairline borders, grayscale artwork that colors in on hover, slower motion. |
-| Winamp | Retro LCD green on grey, zero radii, monospace, bevelled buttons. |
+| Retro | LCD green on grey, zero radii, monospace, bevelled buttons. |
 
 Every skin is only CSS custom properties in the `:root[data-theme="…"]` blocks at the top of `styles.css` — markup and layout are identical across all eight. Adding a ninth means copying a token block and appending an entry to `THEMES` in `app.js`.
 
+Each theme also reaches the expanded player: `--sheet-wash` sets how strongly the blurred artwork tints the sheet, and the station line plus the rule under the artwork take the accent.
+
 ### Playback switches
 
-- **Volume slider** — shows the Apple-Music-style volume row (quiet speaker, track, loud speaker) in both the now-playing bar and the full player sheet. Turn it off to hide both.
-- **Force in-app volume** — only appears on devices that ignore web volume control (iPhone/iPad). See the volume note below.
+- **Volume slider** — shows the volume row (quiet speaker, track, loud speaker) in both the now-playing bar and the full player. Turn it off to hide both. On devices that ignore web volume control the row is hidden rather than replaced with a notice.
+- **Enable volume control** — only appears on devices that ignore web volume control (iPhone/iPad). See the volume note below.
 - **Station idents** — mutes ad breaks and jingles without editing the manifest.
 
 ## Hiding a station
@@ -85,7 +89,11 @@ The player keeps one long-lived audio element for playback, uses the Media Sessi
 
 Volume control works on desktop. On iPhone, `HTMLMediaElement.volume` is read-only by design — Apple reserves output level for the hardware buttons — so the slider is replaced with “Use your device volume.”
 
-The **Force in-app volume** switch in Settings is the escape hatch. It routes playback through a Web Audio `GainNode`, which the slider *can* control on iOS. It is off by default and deliberately so: an `AudioContext` gets suspended when iOS backgrounds the tab, which is exactly the background playback this player is built to protect. The graph is only built after you enable the switch and press play, so leaving it off keeps the audio path untouched. Turning it back off needs a reload.
+The **Enable volume control** switch in Settings is the escape hatch. It routes playback through a Web Audio `GainNode`, which the slider *can* control on iOS. It is off by default and deliberately so: an `AudioContext` gets suspended when iOS backgrounds the tab, which is exactly the background playback this player is built to protect. The graph is only built after you enable the switch and press play, so leaving it off keeps the audio path untouched. Turning it back off needs a reload.
+
+## Cache busting after a deploy
+
+`styles.css` and `app.js` are linked with a `?v=` query in `index.html`. Safari in particular will happily serve a months-old stylesheet from a static host, which shows up as new themes appearing on one device but not another. **Bump both `?v=` numbers whenever you deploy a change to those two files** — that is what forces every device onto the new copy.
 
 To turn on shell caching, uncomment a service-worker registration at the end of `app.js`:
 

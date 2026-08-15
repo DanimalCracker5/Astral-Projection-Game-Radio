@@ -9,11 +9,14 @@
   <title>Radio</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="art/astral-icon.png" type="image/png">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=3">
   <script>
     /* Apply the saved theme before first paint so the shell never flashes the wrong palette. */
-    try { document.documentElement.dataset.theme = localStorage.getItem('personal-radio-theme-v1') || 'apple'; }
-    catch { document.documentElement.dataset.theme = 'apple'; }
+    (function () {
+      var saved = 'red';
+      try { saved = localStorage.getItem('personal-radio-theme-v1') || 'red'; } catch (e) {}
+      document.documentElement.dataset.theme = saved;
+    })();
   </script>
 </head>
 <body>
@@ -80,11 +83,11 @@
           <section class="settings-group" aria-labelledby="playback-heading">
             <h3 id="playback-heading">Playback</h3>
             <label class="settings-row">
-              <span><strong>Volume slider</strong><small>Show the in-app volume control</small></span>
+              <span><strong>Volume slider</strong><small id="volume-note">Show the in-app volume control</small></span>
               <input type="checkbox" id="setting-volume" class="settings-toggle" checked>
             </label>
             <label class="settings-row" id="row-force-volume" hidden>
-              <span><strong>Force in-app volume</strong><small>iPhone ignores web volume control. This routes audio through Web Audio so the slider works — but playback may stop when you leave the tab. Reload to undo.</small></span>
+              <span><strong>Enable volume control</strong><small>iOS reserves volume for the hardware buttons, so the slider is hidden. Turning this on routes audio through Web Audio so the slider works — but playback can stop when you leave the tab. Reload to undo.</small></span>
               <input type="checkbox" id="setting-force-volume" class="settings-toggle">
             </label>
             <label class="settings-row">
@@ -116,7 +119,7 @@
       <div class="sheet-meta"><div><h2 id="sheet-title">Ready to tune in</h2><p id="sheet-artist">Personal Radio</p></div><button class="round-button sheet-more" aria-label="More options">•••</button></div>
       <div class="scrub-area"><input class="scrubber sheet-scrubber" id="sheet-scrubber" type="range" min="0" max="100" value="0" step="0.1" aria-label="Seek through track"><div class="time-row"><span id="sheet-elapsed">0:00</span><span id="sheet-remaining">-0:00</span></div></div>
       <div class="transport large-transport"><button data-action="previous" aria-label="Previous track">◀◀</button><button class="play-button large-play" data-action="toggle-play" aria-label="Play">▶</button><button data-action="next" aria-label="Next track">▶▶</button></div>
-      <div class="volume-row" id="sheet-volume"><span class="volume-icon min" aria-hidden="true">🔈</span><input class="volume-slider" type="range" min="0" max="1" step=".01" aria-label="Volume"><span class="volume-icon max" aria-hidden="true">🔊</span><span class="ios-volume-note">Use your device volume</span></div>
+      <div class="volume-row" id="sheet-volume"><span class="volume-icon min" aria-hidden="true">🔈</span><input class="volume-slider" type="range" min="0" max="1" step=".01" aria-label="Volume"><span class="volume-icon max" aria-hidden="true">🔊</span></div>
       <div class="sheet-footer"><span id="sheet-ad-label"></span><button class="sheet-station-action" data-action="next-station">Tune another station</button></div>
     </section>
   </div>
@@ -520,6 +523,6 @@
     }
   ]
 }</script>
-  <script src="app.js"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>

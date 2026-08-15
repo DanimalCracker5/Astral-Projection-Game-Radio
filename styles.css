@@ -1,12 +1,18 @@
 /* ---------------------------------------------------------------------------
  * Themes. Every skin is driven entirely by the tokens below, so the markup and
  * layout stay identical and only the palette, radii, and motion change.
- *   apple   - the original Apple Music look (red, frosted glass, soft radii)
- *   spotify - Spotify (signal green, charcoal panels, pill buttons)
- *   amoled  - true black, monochrome, hairline borders, minimal motion
+ *   red    - the default: crimson accent, soft radii, follows system light/dark
+ *   green  - signal green on charcoal, pill buttons
+ *   ruby   - near-black with a hot red accent and pill navigation
+ *   orange - the light skin: daylight chrome, square corners
+ *   cyan   - black with neon hairlines and 2px radii
+ *   violet - deep purple, generous radii, bouncy motion
+ *   amoled - true black, monochrome, hairline borders, minimal motion
+ *   retro  - LCD green on grey, zero radii, bevelled controls
  * ------------------------------------------------------------------------ */
-:root, :root[data-theme="apple"] {
+:root, :root[data-theme="red"] {
   color-scheme: dark;
+  --sheet-wash: .34;
   --bg: #000;
   --panel: #1c1c1e;
   --panel-soft: #242426;
@@ -38,11 +44,12 @@
   font-family: var(--font);
 }
 @media (prefers-color-scheme: light) {
-  :root:not([data-theme]), :root[data-theme="apple"] { color-scheme: light; --bg:#f2f2f7; --panel:#fff; --panel-soft:#e5e5ea; --text:#1c1c1e; --muted:#6c6c70; --faint:#8e8e93; --line:rgba(0,0,0,.1); --hover:rgba(0,0,0,.05); --hover-strong:rgba(0,0,0,.08); --bar-bg:#fff; --tabs-bg:#fff; }
+  :root:not([data-theme]), :root[data-theme="red"] { color-scheme: light; --bg:#f2f2f7; --panel:#fff; --panel-soft:#e5e5ea; --text:#1c1c1e; --muted:#6c6c70; --faint:#8e8e93; --line:rgba(0,0,0,.1); --hover:rgba(0,0,0,.05); --hover-strong:rgba(0,0,0,.08); --bar-bg:#fff; --tabs-bg:#fff; }
 }
 
-:root[data-theme="spotify"] {
+:root[data-theme="green"] {
   color-scheme: dark;
+  --sheet-wash: .2;
   --bg: #000;
   --panel: #121212;
   --panel-soft: #181818;
@@ -74,6 +81,7 @@
 
 :root[data-theme="amoled"] {
   color-scheme: dark;
+  --sheet-wash: 0;
   --bg: #000;
   --panel: #000;
   --panel-soft: #060606;
@@ -175,16 +183,26 @@ button { color:inherit; border:0; background:none; cursor:pointer; -webkit-tap-h
  * whole backdrop root instead of clipping to the element, which smears the entire app
  * behind the bar. The background is opaque anyway, so nothing is lost. */
 .now-playing-bar { position:fixed; right:0; bottom:0; left:var(--sidebar-width); z-index:20; height:84px; display:flex; align-items:center; padding:12px 28px; background:var(--bar-bg); border-top:1px solid var(--line); }
-.bar-inner { width:100%; display:grid; grid-template-columns:minmax(190px,1.2fr) minmax(270px,1.7fr) minmax(140px,1fr); align-items:center; gap:20px; }.bar-track { display:flex; align-items:center; gap:11px; min-width:0; }.bar-art { flex:none; width:47px; height:47px; border-radius:var(--radius-tile); background-size:cover; box-shadow:0 3px 10px rgba(0,0,0,.35); }.bar-copy { min-width:0; }.bar-copy strong,.bar-copy span { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }.bar-copy strong { font-size:13px; }.bar-copy span { margin-top:4px; color:var(--muted); font-size:11px; }.bar-controls { display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:16px; }.transport { display:flex; align-items:center; justify-content:center; gap:17px; }.transport button { color:var(--text); font-size:14px; }.transport .play-button { width:38px; height:38px; border-radius:50%; background:var(--play-bg); color:var(--play-ink); font-size:13px; transition:transform .18s var(--ease); }.transport .play-button:hover { transform:scale(var(--play-hover-scale)); }.scrub-area { min-width:0; }.scrubber { width:100%; height:4px; accent-color:var(--accent); cursor:pointer; }.time-row { display:flex; justify-content:space-between; color:var(--muted); font-size:10px; font-variant-numeric:tabular-nums; }.bar-volume { display:flex; align-items:center; gap:8px; }.bar-volume .volume-icon.min { font-size:11px; }.bar-volume .volume-icon.max { font-size:14px; }.volume-icon { color:var(--muted); font-size:15px; line-height:1; }.volume-slider { width:100%; max-width:130px; accent-color:var(--muted); }.ios-volume-note { display:none; color:var(--muted); font-size:11px; }
+.bar-inner { width:100%; display:grid; grid-template-columns:minmax(190px,1.2fr) minmax(270px,1.7fr) minmax(140px,1fr); align-items:center; gap:20px; }.bar-track { display:flex; align-items:center; gap:11px; min-width:0; }.bar-art { flex:none; width:47px; height:47px; border-radius:var(--radius-tile); background-size:cover; box-shadow:0 3px 10px rgba(0,0,0,.35); }.bar-copy { min-width:0; }.bar-copy strong,.bar-copy span { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }.bar-copy strong { font-size:13px; }.bar-copy span { margin-top:4px; color:var(--muted); font-size:11px; }.bar-controls { display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:16px; }.transport { display:flex; align-items:center; justify-content:center; gap:17px; }.transport button { color:var(--text); font-size:14px; }.transport .play-button { width:38px; height:38px; border-radius:50%; background:var(--play-bg); color:var(--play-ink); font-size:13px; transition:transform .18s var(--ease); }.transport .play-button:hover { transform:scale(var(--play-hover-scale)); }.scrub-area { min-width:0; }.scrubber { width:100%; height:4px; accent-color:var(--accent); cursor:pointer; }.time-row { display:flex; justify-content:space-between; color:var(--muted); font-size:10px; font-variant-numeric:tabular-nums; }.bar-volume { display:flex; align-items:center; gap:8px; }.bar-volume .volume-icon.min { font-size:11px; }.bar-volume .volume-icon.max { font-size:14px; }.volume-icon { color:var(--muted); font-size:15px; line-height:1; }.volume-slider { width:100%; max-width:130px; accent-color:var(--muted); }
 .round-button { width:34px; height:34px; display:grid; place-items:center; border-radius:50%; background:var(--hover-strong); color:var(--text); transition:background .2s, color .2s; }.round-button:hover { background:var(--hover); color:var(--accent); }.bar-open { display:none; }
 .player-sheet { position:fixed; inset:0; z-index:50; display:none; }.player-sheet.is-open { display:block; }.sheet-backdrop { position:absolute; inset:0; background:rgba(0,0,0,.78); }.sheet-panel { position:absolute; inset:auto 0 0; max-height:96vh; padding:13px 28px 28px; border-radius:var(--radius-sheet) var(--radius-sheet) 0 0; background:var(--panel); transform:translateY(100%); transition:transform .5s var(--ease); overflow:auto; }.is-open .sheet-panel { transform:none; }.grab-handle { width:36px; height:4px; margin:0 auto 10px; border-radius:4px; background:var(--faint); }.sheet-close { position:absolute; top:17px; right:22px; color:var(--muted); font-size:24px; }.sheet-station { padding:4px 0 20px; color:var(--muted); font-size:11px; font-weight:800; letter-spacing:1.3px; text-align:center; }.sheet-art-wrap { width:min(76vw,430px); margin:0 auto 26px; aspect-ratio:1; }.artwork { background-position:center; background-size:cover; background-repeat:no-repeat; }.sheet-art { width:100%; height:100%; border-radius:var(--radius-card); box-shadow:0 18px 45px rgba(0,0,0,.35); }.sheet-meta { display:flex; align-items:flex-start; justify-content:space-between; gap:20px; max-width:520px; margin:0 auto 24px; }.sheet-meta h2 { margin:0; font-size:23px; letter-spacing:-.8px; }.sheet-meta p { margin:7px 0 0; color:var(--muted); font-size:14px; }.sheet-more { flex:none; color:var(--muted); }.sheet-panel .scrub-area { max-width:520px; margin:0 auto; }.sheet-panel .scrubber { height:5px; }.large-transport { max-width:520px; margin:30px auto 24px; justify-content:space-around; }.large-transport button { font-size:18px; }.large-transport .large-play { width:58px; height:58px; font-size:18px; }.sheet-footer { display:flex; align-items:center; justify-content:space-between; max-width:520px; margin:0 auto; color:var(--muted); font-size:12px; }.sheet-station-action { color:var(--accent); font-size:12px; }.mobile-tabs { display:none; }.live-region { position:fixed; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
 @media (max-width:900px) { .topbar,.views { padding-right:30px; padding-left:30px; }.station-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }.bar-inner { grid-template-columns:minmax(160px,1fr) minmax(240px,1.5fr); }.bar-volume { display:none; } }
 @media (max-width:650px) {
-  .app-shell { display:block; }.sidebar { display:none; }.content-pane { padding-bottom:142px; }.topbar { padding:23px 18px 16px; }.topbar h1 { font-size:24px; }.mobile-search-button { display:grid; }.views { padding:0 18px 28px; }.hero-copy { padding:40px 0 48px; }.hero-copy h2 { font-size:54px; letter-spacing:-3.5px; }.station-rail { margin-right:-18px; margin-left:-2px; padding-right:18px; }.station-card { flex-basis:242px; min-height:278px; }.station-grid { grid-template-columns:1fr; gap:12px; }.station-card.large { min-height:205px; }.station-card .card-play { opacity:1; transform:none; }.track-station { display:none; }.track-row { grid-template-columns:42px minmax(0,1fr) auto; gap:10px; }.now-playing-bar { right:8px; bottom:calc(65px + env(safe-area-inset-bottom)); left:8px; height:64px; padding:8px 11px; border:1px solid var(--line); border-radius:var(--radius-card); }.bar-inner { grid-template-columns:minmax(0,1fr) auto; gap:10px; }.bar-art { width:44px; height:44px; }.bar-controls { display:flex; gap:8px; }.bar-controls .scrub-area { display:none; }.bar-controls .transport { gap:8px; }.bar-controls .transport button:not(.play-button) { display:none; }.bar-controls .play-button { width:38px; height:38px; }.bar-open { display:block; position:absolute; inset:0; z-index:-1; }.bar-volume { display:none; }.mobile-tabs { position:fixed; right:0; bottom:0; left:0; z-index:21; height:calc(65px + env(safe-area-inset-bottom)); display:flex; align-items:flex-start; justify-content:space-around; padding-top:9px; padding-bottom:env(safe-area-inset-bottom); background:var(--tabs-bg); border-top:1px solid var(--line); }.mobile-tabs .nav-item { width:auto; min-width:0; flex:1; display:flex; flex-direction:column; gap:4px; padding:4px 2px; align-items:center; font-size:9.5px; }.mobile-tabs .nav-icon { font-size:17px; }.sheet-panel { padding-right:22px; padding-left:22px; }.sheet-art-wrap { width:min(79vw,380px); }.sheet-footer { padding-bottom:env(safe-area-inset-bottom); }.recent-heading { margin-top:34px; }.section-intro p { font-size:14px; }
+  .app-shell { display:block; }.sidebar { display:none; }.content-pane { padding-bottom:142px; }.topbar { padding:23px 18px 16px; }.topbar h1 { font-size:24px; }.mobile-search-button { display:grid; }.views { padding:0 18px 28px; }.hero-copy { padding:40px 0 48px; }.hero-copy h2 { font-size:54px; letter-spacing:-3.5px; }.station-rail { margin-right:-18px; margin-left:-2px; padding-right:18px; }.station-card { flex-basis:242px; min-height:278px; }.station-grid { grid-template-columns:1fr; gap:12px; }.station-card.large { min-height:205px; }.station-card .card-play { opacity:1; transform:none; }.track-station { display:none; }.track-row { grid-template-columns:42px minmax(0,1fr) auto; gap:10px; }.now-playing-bar { right:8px; bottom:calc(65px + env(safe-area-inset-bottom)); left:8px; height:64px; padding:8px 11px; border:1px solid var(--line); border-radius:var(--radius-card); }.bar-inner { grid-template-columns:minmax(0,1fr) auto; gap:10px; }.bar-art { width:44px; height:44px; }.bar-controls { display:flex; gap:8px; }.bar-controls .scrub-area { display:none; }.bar-controls .transport { gap:8px; }.bar-controls .transport button:not(.play-button) { display:none; }.bar-controls .play-button { width:38px; height:38px; }/* Covers the whole bar so anywhere outside the transport opens the player. It must sit
+ * above .bar-track (which would otherwise swallow the tap) but below the controls. */
+.bar-open { display:block; position:absolute; inset:0; z-index:1; }
+.bar-controls { position:relative; z-index:2; }.bar-volume { display:none; }.mobile-tabs { position:fixed; right:0; bottom:0; left:0; z-index:21; height:calc(65px + env(safe-area-inset-bottom)); display:flex; align-items:flex-start; justify-content:space-around; padding-top:9px; padding-bottom:env(safe-area-inset-bottom); background:var(--tabs-bg); border-top:1px solid var(--line); }.mobile-tabs .nav-item { width:auto; min-width:0; flex:1; display:flex; flex-direction:column; gap:4px; padding:4px 2px; align-items:center; font-size:9.5px; }.mobile-tabs .nav-icon { font-size:17px; }.sheet-panel { padding-right:22px; padding-left:22px; }.sheet-art-wrap { width:min(79vw,380px); }.sheet-footer { padding-bottom:env(safe-area-inset-bottom); }.recent-heading { margin-top:34px; }.section-intro p { font-size:14px; }
 }
 @media (prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto!important; animation-duration:.01ms!important; transition-duration:.01ms!important; } }
 .sheet-panel { isolation:isolate; }
-.sheet-panel::before { content:""; position:absolute; inset:-12%; z-index:0; background-image:var(--sheet-art); background-position:center; background-size:cover; filter:blur(60px) saturate(180%); opacity:.34; transform:scale(1.1); }
+.sheet-panel::before { content:""; position:absolute; inset:-12%; z-index:0; background-image:var(--sheet-art); background-position:center; background-size:cover; filter:blur(60px) saturate(180%); opacity:var(--sheet-wash,.34); transform:scale(1.1); }
+/* Theme signals inside the expanded player: the station line and a rule under the art
+ * both take the accent, so switching skins is obvious here and not just on the shell. */
+.sheet-station { color:var(--accent); }
+.sheet-art-wrap { position:relative; }
+.sheet-art-wrap::after { content:""; position:absolute; right:0; bottom:-13px; left:0; height:2px; border-radius:2px; background:var(--accent); opacity:.75; }
+.sheet-panel .transport button { color:var(--text); }
+.sheet-panel .scrubber, .sheet-panel .volume-slider { accent-color:var(--accent); }
 .sheet-panel > * { position:relative; z-index:1; }
 .sheet-art-wrap { transform:scale(.9); transition:transform .55s var(--ease); }
 .sheet-panel.is-playing .sheet-art-wrap { transform:scale(1); }
@@ -226,17 +244,18 @@ button { color:inherit; border:0; background:none; cursor:pointer; -webkit-tap-h
   .theme-preview { width:60px; height:42px; }
 }
 
-/* --- Volume, Apple Music style: quiet speaker, track, loud speaker --------- */
+/* --- Volume: quiet speaker, track, loud speaker --------------------------- */
 .volume-row { display:flex; align-items:center; gap:12px; max-width:520px; margin:4px auto 22px; }
 .volume-row .volume-slider { flex:1; width:auto; max-width:none; }
 .volume-row .volume-icon { flex:none; color:var(--muted); line-height:1; opacity:.85; }
 .volume-row .volume-icon.min { font-size:13px; }
 .volume-row .volume-icon.max { font-size:17px; }
-.volume-row .ios-volume-note { flex:1; text-align:center; }
+
 .volume-row[hidden], .bar-volume[hidden] { display:none; }
 
-:root[data-theme="ytmusic"] {
+:root[data-theme="ruby"] {
   color-scheme: dark;
+  --sheet-wash: .25;
   --bg: #030303; --panel: #0f0f0f; --panel-soft: #1f1f1f;
   --text: #fff; --muted: #aaa; --faint: #717171;
   --line: rgba(255,255,255,.1);
@@ -252,8 +271,9 @@ button { color:inherit; border:0; background:none; cursor:pointer; -webkit-tap-h
   --font: "Roboto", "Segoe UI", system-ui, sans-serif;
 }
 
-:root[data-theme="soundcloud"] {
+:root[data-theme="orange"] {
   color-scheme: light;
+  --sheet-wash: .14;
   --bg: #f2f2f2; --panel: #fff; --panel-soft: #ededed;
   --text: #333; --muted: #666; --faint: #999;
   --line: rgba(0,0,0,.13);
@@ -269,8 +289,9 @@ button { color:inherit; border:0; background:none; cursor:pointer; -webkit-tap-h
   --font: "Interstate", "Lucida Grande", "Segoe UI", system-ui, sans-serif;
 }
 
-:root[data-theme="tidal"] {
+:root[data-theme="cyan"] {
   color-scheme: dark;
+  --sheet-wash: .22;
   --bg: #000; --panel: #0a0a0a; --panel-soft: #121212;
   --text: #fff; --muted: #9d9d9d; --faint: #666;
   --line: rgba(255,255,255,.11);
@@ -286,8 +307,9 @@ button { color:inherit; border:0; background:none; cursor:pointer; -webkit-tap-h
   --font: "Inter", "Helvetica Neue", system-ui, sans-serif;
 }
 
-:root[data-theme="deezer"] {
+:root[data-theme="violet"] {
   color-scheme: dark;
+  --sheet-wash: .3;
   --bg: #0f0d13; --panel: #191622; --panel-soft: #221d2e;
   --text: #fff; --muted: #a9a3b8; --faint: #6f6980;
   --line: rgba(255,255,255,.1);
@@ -303,8 +325,9 @@ button { color:inherit; border:0; background:none; cursor:pointer; -webkit-tap-h
   --font: "Poppins", "Segoe UI", system-ui, sans-serif;
 }
 
-:root[data-theme="winamp"] {
+:root[data-theme="retro"] {
   color-scheme: dark;
+  --sheet-wash: 0;
   --bg: #1a1a1a; --panel: #2b2b2b; --panel-soft: #3a3a3a;
   --text: #00ff40; --muted: #6fbf7f; --faint: #4a7a55;
   --line: rgba(0,255,64,.24);
@@ -320,19 +343,19 @@ button { color:inherit; border:0; background:none; cursor:pointer; -webkit-tap-h
   --font: "Lucida Console", "DejaVu Sans Mono", Consolas, monospace;
 }
 
-/* --- Spotify personality -------------------------------------------------- */
-:root[data-theme="spotify"] .nav-item { font-weight:700; }
-:root[data-theme="spotify"] .station-card:hover { background:#282828; }
-:root[data-theme="spotify"] .text-button { color:var(--muted); font-size:11px; font-weight:700; letter-spacing:1.2px; text-transform:uppercase; }
-:root[data-theme="spotify"] .text-button:hover { color:var(--text); text-decoration:underline; }
-:root[data-theme="spotify"] .sheet-panel::before { opacity:.2; }
-:root[data-theme="spotify"] .now-playing-bar { border-top-color:#282828; }
-:root[data-theme="spotify"] .brand { letter-spacing:-1px; }
+/* --- Green: bold nav, uppercase links --------------------------------- */
+:root[data-theme="green"] .nav-item { font-weight:700; }
+:root[data-theme="green"] .station-card:hover { background:#282828; }
+:root[data-theme="green"] .text-button { color:var(--muted); font-size:11px; font-weight:700; letter-spacing:1.2px; text-transform:uppercase; }
+:root[data-theme="green"] .text-button:hover { color:var(--text); text-decoration:underline; }
+
+:root[data-theme="green"] .now-playing-bar { border-top-color:#282828; }
+:root[data-theme="green"] .brand { letter-spacing:-1px; }
 
 /* --- AMOLED personality: pure black, monochrome, unhurried motion ---------- */
 :root[data-theme="amoled"] .eyebrow, :root[data-theme="amoled"] .section-label { color:var(--muted); }
 :root[data-theme="amoled"] .hero-copy h2 em { color:var(--text); }
-:root[data-theme="amoled"] .sheet-panel::before { display:none; }
+
 :root[data-theme="amoled"] .sheet-panel, :root[data-theme="amoled"] .settings-panel { border-top:1px solid var(--line); }
 :root[data-theme="amoled"] .playing-bars i { background:var(--text); }
 :root[data-theme="amoled"] .view { animation:amoled-rise .55s var(--ease) both; }
@@ -351,39 +374,39 @@ button { color:inherit; border:0; background:none; cursor:pointer; -webkit-tap-h
 :root[data-theme="amoled"] .station-art { transition:transform .7s var(--ease), filter .7s var(--ease), opacity .7s var(--ease); }
 :root[data-theme="amoled"] .station-card:hover .station-art { opacity:.5; filter:grayscale(0) contrast(1); }
 
-/* --- YouTube Music: pill nav, flat surfaces ------------------------------- */
-:root[data-theme="ytmusic"] .sidebar-station-note strong { font-weight:500; }
-:root[data-theme="ytmusic"] .text-button { color:var(--text); font-weight:500; }
-:root[data-theme="ytmusic"] .sheet-panel::before { opacity:.25; }
+/* --- Ruby: pill nav, flat surfaces ------------------------------------ */
+:root[data-theme="ruby"] .sidebar-station-note strong { font-weight:500; }
+:root[data-theme="ruby"] .text-button { color:var(--text); font-weight:500; }
 
-/* --- SoundCloud: light chrome, orange rules ------------------------------- */
-:root[data-theme="soundcloud"] .sidebar, :root[data-theme="soundcloud"] .now-playing-bar, :root[data-theme="soundcloud"] .mobile-tabs { border-color:rgba(0,0,0,.13); }
-:root[data-theme="soundcloud"] .station-card p { color:rgba(255,255,255,.82); }
-:root[data-theme="soundcloud"] .track-thumb { box-shadow:0 1px 3px rgba(0,0,0,.18); }
-:root[data-theme="soundcloud"] .sheet-panel::before { opacity:.16; }
-:root[data-theme="soundcloud"] .toast { box-shadow:0 12px 40px rgba(0,0,0,.18); }
-:root[data-theme="soundcloud"] .brand-mark { color:#fff; }
 
-/* --- TIDAL: hard edges, cyan hairlines ------------------------------------ */
-:root[data-theme="tidal"] .brand, :root[data-theme="tidal"] .topbar h1 { letter-spacing:2px; text-transform:uppercase; }
-:root[data-theme="tidal"] .topbar h1 { font-size:24px; font-weight:400; }
-:root[data-theme="tidal"] .station-card { border:1px solid var(--line); }
-:root[data-theme="tidal"] .station-card:hover { border-color:var(--accent); }
-:root[data-theme="tidal"] .sheet-panel::before { opacity:.22; }
+/* --- Orange: light chrome, warm rules --------------------------------- */
+:root[data-theme="orange"] .sidebar, :root[data-theme="orange"] .now-playing-bar, :root[data-theme="orange"] .mobile-tabs { border-color:rgba(0,0,0,.13); }
+:root[data-theme="orange"] .station-card p { color:rgba(255,255,255,.82); }
+:root[data-theme="orange"] .track-thumb { box-shadow:0 1px 3px rgba(0,0,0,.18); }
 
-/* --- Deezer: rounded, bouncy ---------------------------------------------- */
-:root[data-theme="deezer"] .station-card, :root[data-theme="deezer"] .track-row { transition:transform .38s var(--ease), background .25s var(--ease); }
-:root[data-theme="deezer"] .station-card:hover { transform:translateY(-5px); }
-:root[data-theme="deezer"] .nav-item.is-active { box-shadow:inset 3px 0 0 var(--accent); }
+:root[data-theme="orange"] .toast { box-shadow:0 12px 40px rgba(0,0,0,.18); }
+:root[data-theme="orange"] .brand-mark { color:#fff; }
 
-/* --- Winamp: it really whips the llama's ass ------------------------------ */
-:root[data-theme="winamp"] .brand, :root[data-theme="winamp"] .topbar h1, :root[data-theme="winamp"] .bar-copy strong, :root[data-theme="winamp"] .track-title { text-transform:uppercase; letter-spacing:.5px; }
-:root[data-theme="winamp"] .topbar h1 { font-size:22px; }
-:root[data-theme="winamp"] .hero-copy h2 { letter-spacing:-2px; text-shadow:0 0 18px rgba(0,255,64,.45); }
-:root[data-theme="winamp"] .sidebar, :root[data-theme="winamp"] .now-playing-bar, :root[data-theme="winamp"] .mobile-tabs, :root[data-theme="winamp"] .station-card { border:1px solid #4d4d4d; }
-:root[data-theme="winamp"] .now-playing-bar, :root[data-theme="winamp"] .mobile-tabs { border-width:1px 0 0; box-shadow:inset 0 1px 0 #5a5a5a; }
-:root[data-theme="winamp"] .bar-copy strong { font-size:12px; }
-:root[data-theme="winamp"] .view { animation:none; }
-:root[data-theme="winamp"] .sheet-panel::before { display:none; }
-:root[data-theme="winamp"] .playing-bars i { border-radius:0; }
-:root[data-theme="winamp"] .transport .play-button, :root[data-theme="winamp"] .station-card .card-play { border-radius:0; box-shadow:inset -1px -1px 0 #007a1f, inset 1px 1px 0 #66ff8c; }
+/* --- Cyan: hard edges, neon hairlines --------------------------------- */
+:root[data-theme="cyan"] .brand, :root[data-theme="cyan"] .topbar h1 { letter-spacing:2px; text-transform:uppercase; }
+:root[data-theme="cyan"] .topbar h1 { font-size:24px; font-weight:400; }
+:root[data-theme="cyan"] .station-card { border:1px solid var(--line); }
+:root[data-theme="cyan"] .station-card:hover { border-color:var(--accent); }
+
+
+/* --- Violet: rounded, bouncy ------------------------------------------ */
+:root[data-theme="violet"] .station-card, :root[data-theme="violet"] .track-row { transition:transform .38s var(--ease), background .25s var(--ease); }
+:root[data-theme="violet"] .station-card:hover { transform:translateY(-5px); }
+:root[data-theme="violet"] .nav-item.is-active { box-shadow:inset 3px 0 0 var(--accent); }
+
+/* --- Retro: LCD readout, bevelled controls ---------------------------- */
+:root[data-theme="retro"] .brand, :root[data-theme="retro"] .topbar h1, :root[data-theme="retro"] .bar-copy strong, :root[data-theme="retro"] .track-title { text-transform:uppercase; letter-spacing:.5px; }
+:root[data-theme="retro"] .topbar h1 { font-size:22px; }
+:root[data-theme="retro"] .hero-copy h2 { letter-spacing:-2px; text-shadow:0 0 18px rgba(0,255,64,.45); }
+:root[data-theme="retro"] .sidebar, :root[data-theme="retro"] .now-playing-bar, :root[data-theme="retro"] .mobile-tabs, :root[data-theme="retro"] .station-card { border:1px solid #4d4d4d; }
+:root[data-theme="retro"] .now-playing-bar, :root[data-theme="retro"] .mobile-tabs { border-width:1px 0 0; box-shadow:inset 0 1px 0 #5a5a5a; }
+:root[data-theme="retro"] .bar-copy strong { font-size:12px; }
+:root[data-theme="retro"] .view { animation:none; }
+
+:root[data-theme="retro"] .playing-bars i { border-radius:0; }
+:root[data-theme="retro"] .transport .play-button, :root[data-theme="retro"] .station-card .card-play { border-radius:0; box-shadow:inset -1px -1px 0 #007a1f, inset 1px 1px 0 #66ff8c; }

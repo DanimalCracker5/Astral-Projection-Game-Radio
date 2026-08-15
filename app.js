@@ -20,21 +20,21 @@
   const THEME_KEY = 'personal-radio-theme-v1';
   const PREFS_KEY = 'personal-radio-prefs-v1';
   const THEMES = [
-    { id: 'apple', name: 'Apple Music', hint: 'Signature red · frosted glass', bg: '#000000', panel: '#1c1c1e', accent: '#fa243c', text: '#f5f5f7', radius: '7px' },
-    { id: 'spotify', name: 'Spotify', hint: 'Signal green · deep charcoal', bg: '#000000', panel: '#181818', accent: '#1db954', text: '#ffffff', radius: '4px' },
-    { id: 'ytmusic', name: 'YouTube Music', hint: 'Pill navigation · hot red', bg: '#030303', panel: '#212121', accent: '#ff0033', text: '#ffffff', radius: '8px' },
-    { id: 'soundcloud', name: 'SoundCloud', hint: 'Daylight chrome · orange', bg: '#f2f2f2', panel: '#ffffff', accent: '#ff5500', text: '#333333', radius: '3px' },
-    { id: 'tidal', name: 'TIDAL', hint: 'Hard edges · cyan hairlines', bg: '#000000', panel: '#0a0a0a', accent: '#00ffff', text: '#ffffff', radius: '2px' },
-    { id: 'deezer', name: 'Deezer', hint: 'Rounded · purple bounce', bg: '#0f0d13', panel: '#191622', accent: '#a238ff', text: '#ffffff', radius: '12px' },
+    { id: 'red', name: 'Red', hint: 'Frosted panels · soft corners', bg: '#000000', panel: '#1c1c1e', accent: '#fa243c', text: '#f5f5f7', radius: '7px' },
+    { id: 'green', name: 'Green', hint: 'Signal green · deep charcoal', bg: '#000000', panel: '#181818', accent: '#1db954', text: '#ffffff', radius: '4px' },
+    { id: 'ruby', name: 'Ruby', hint: 'Hot red · pill navigation', bg: '#030303', panel: '#212121', accent: '#ff0033', text: '#ffffff', radius: '8px' },
+    { id: 'orange', name: 'Orange', hint: 'Daylight chrome · square corners', bg: '#f2f2f2', panel: '#ffffff', accent: '#ff5500', text: '#333333', radius: '3px' },
+    { id: 'cyan', name: 'Cyan', hint: 'Hard edges · neon hairlines', bg: '#000000', panel: '#0a0a0a', accent: '#00ffff', text: '#ffffff', radius: '2px' },
+    { id: 'violet', name: 'Violet', hint: 'Rounded · purple bounce', bg: '#0f0d13', panel: '#191622', accent: '#a238ff', text: '#ffffff', radius: '12px' },
     { id: 'amoled', name: 'AMOLED', hint: 'True black · minimal motion', bg: '#000000', panel: '#000000', accent: '#ffffff', text: '#ffffff', radius: '3px' },
-    { id: 'winamp', name: 'Winamp', hint: 'Retro LCD · square corners', bg: '#1a1a1a', panel: '#2b2b2b', accent: '#00ff40', text: '#00ff40', radius: '0px' }
+    { id: 'retro', name: 'Retro', hint: 'LCD green · zero corners', bg: '#1a1a1a', panel: '#2b2b2b', accent: '#00ff40', text: '#00ff40', radius: '0px' }
   ];
   const state = {
     manifest: null, stations: [], currentStation: null, currentItem: null,
     lastTrackKey: '', lastAdKey: '', songsSinceAd: 0, consecutiveFailures: 0,
     isPlaying: false, wantsPlayback: false, isRestored: false, volume: .7, timer: null, stalledTimer: null,
     view: 'listen', artworkCache: new Map(), volumeSupported: true,
-    theme: 'apple', prefs: { ads: true, volume: true, forceVolume: false }, toastTimer: null,
+    theme: 'red', prefs: { ads: true, volume: true, forceVolume: false }, toastTimer: null,
     audioCtx: null, gain: null
   };
 
@@ -211,7 +211,7 @@
     $('#sidebar-station').textContent = state.currentStation.name; $('#sidebar-status').textContent = state.currentItem?.isAd ? 'Station ident' : (state.isPlaying ? 'Playing now' : 'Paused');
     $('#sheet-station').textContent = state.currentStation.name.toUpperCase(); $('#sheet-title').textContent = display.title; $('#sheet-artist').textContent = display.artist; $('#sheet-ad-label').textContent = state.currentItem?.isAd ? 'AD · Scrubbing disabled' : '';
     renderArt($('#sheet-art'), art); $('.sheet-panel').style.setProperty('--sheet-art', `url("${absoluteUrl(art)}")`); $('.sheet-panel').classList.toggle('is-playing', state.isPlaying); renderProgress(); updatePlayButtons();
-    const bar = $('#now-playing-bar'); bar.innerHTML = `<div class="bar-inner"><div class="bar-track"><span class="bar-art"></span><span class="bar-copy"><strong>${escapeHtml(display.title)}</strong><span>${escapeHtml(display.artist)}${state.currentItem?.isAd ? ' · AD' : ''}</span></span></div><div class="bar-controls"><div class="transport"><button data-action="previous" aria-label="Previous track">◀◀</button><button class="play-button" data-action="toggle-play" aria-label="Play">▶</button><button data-action="next" aria-label="Next track">▶▶</button></div><div class="scrub-area"><input class="scrubber bar-scrubber" type="range" min="0" max="100" value="0" step=".1" aria-label="Seek through track"><div class="time-row"><span class="bar-elapsed">0:00</span><span class="bar-remaining">-0:00</span></div></div></div><div class="bar-volume"><span class="volume-icon min" aria-hidden="true">🔈</span><input class="volume-slider" type="range" min="0" max="1" step=".01" value="${state.volume}" aria-label="Volume"><span class="volume-icon max" aria-hidden="true">🔊</span><span class="ios-volume-note">Use your device volume</span></div><button class="bar-open" data-action="open-player" aria-label="Open now playing"></button></div>`;
+    const bar = $('#now-playing-bar'); bar.innerHTML = `<div class="bar-inner"><div class="bar-track"><span class="bar-art"></span><span class="bar-copy"><strong>${escapeHtml(display.title)}</strong><span>${escapeHtml(display.artist)}${state.currentItem?.isAd ? ' · AD' : ''}</span></span></div><div class="bar-controls"><div class="transport"><button data-action="previous" aria-label="Previous track">◀◀</button><button class="play-button" data-action="toggle-play" aria-label="Play">▶</button><button data-action="next" aria-label="Next track">▶▶</button></div><div class="scrub-area"><input class="scrubber bar-scrubber" type="range" min="0" max="100" value="0" step=".1" aria-label="Seek through track"><div class="time-row"><span class="bar-elapsed">0:00</span><span class="bar-remaining">-0:00</span></div></div></div><div class="bar-volume"><span class="volume-icon min" aria-hidden="true">🔈</span><input class="volume-slider" type="range" min="0" max="1" step=".01" value="${state.volume}" aria-label="Volume"><span class="volume-icon max" aria-hidden="true">🔊</span></div><button class="bar-open" data-action="open-player" aria-label="Open now playing"></button></div>`;
     renderArt($('.bar-art', bar), art); bindDynamicActions(bar); bindScrubbers(bar); updateVolumeVisibility();
     const recent = state.stations.filter(station => station.id !== 'all').flatMap(station => station.tracks.slice(0, 2).map(track => ({ track, station }))).slice(0, 5); const listenTracks = $('#listen-tracks'); listenTracks.innerHTML = ''; recent.forEach(({ track, station }) => listenTracks.append(renderTrackRow(track, station)));
     const listenStations = $('#listen-stations'); listenStations.innerHTML = ''; state.stations.filter(station => station.id !== 'all').forEach(station => listenStations.append(renderStationCard(station)));
@@ -237,13 +237,15 @@
     if (save) saveState();
   }
   function bindVolumeSliders(root = document) { $$('.volume-slider', root).forEach(input => bindOnce(input, () => { input.value = state.volume; input.addEventListener('input', () => applyVolume(input.value)); })); }
+  /* When the platform ignores audio.volume the row is hidden outright rather than replaced
+   * with a notice — the explanation lives in Settings, not stuck under the transport. */
   function updateVolumeVisibility() {
     const wanted = state.prefs.volume !== false;
     const usable = state.volumeSupported || Boolean(state.gain);
-    $$('.volume-row, .bar-volume').forEach(row => { row.hidden = !wanted; });
-    $$('.volume-slider').forEach(input => { input.hidden = !usable; });
-    $$('.ios-volume-note').forEach(note => { note.style.display = usable ? 'none' : 'inline'; });
+    $$('.volume-row, .bar-volume').forEach(row => { row.hidden = !(wanted && usable); });
     const forceRow = $('#row-force-volume'); if (forceRow) forceRow.hidden = state.volumeSupported;
+    const note = $('#volume-note');
+    if (note) note.textContent = usable ? 'Show the in-app volume control' : 'Unavailable on this device — see below';
   }
   /* iOS makes HTMLMediaElement.volume read-only, so the only way to honour the slider there
    * is a Web Audio gain stage. It stays opt-in: routing through an AudioContext lets iOS
@@ -283,9 +285,10 @@
   function closePlayer() { $('#player-sheet').classList.remove('is-open'); $('#player-sheet').setAttribute('aria-hidden', 'true'); }
   /* --- Themes and preferences --------------------------------------------- */
   function loadPrefs() {
-    let theme = 'apple';
-    try { theme = localStorage.getItem(THEME_KEY) || 'apple'; } catch {}
-    state.theme = THEMES.some(item => item.id === theme) ? theme : 'apple';
+    let theme = 'red';
+    try { theme = localStorage.getItem(THEME_KEY) || 'red'; } catch {}
+    // An unrecognised id (including any saved before the themes were renamed) falls back.
+    state.theme = THEMES.some(item => item.id === theme) ? theme : 'red';
     try { const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || 'null'); if (saved && typeof saved === 'object') state.prefs = { ...state.prefs, ...saved }; } catch {}
   }
   function savePrefs() { try { localStorage.setItem(PREFS_KEY, JSON.stringify(state.prefs)); } catch {} }
