@@ -22,14 +22,20 @@
   const THEMES = [
     { id: 'apple', name: 'Apple Music', hint: 'Signature red · frosted glass', bg: '#000000', panel: '#1c1c1e', accent: '#fa243c', text: '#f5f5f7', radius: '7px' },
     { id: 'spotify', name: 'Spotify', hint: 'Signal green · deep charcoal', bg: '#000000', panel: '#181818', accent: '#1db954', text: '#ffffff', radius: '4px' },
-    { id: 'amoled', name: 'AMOLED', hint: 'True black · minimal motion', bg: '#000000', panel: '#000000', accent: '#ffffff', text: '#ffffff', radius: '3px' }
+    { id: 'ytmusic', name: 'YouTube Music', hint: 'Pill navigation · hot red', bg: '#030303', panel: '#212121', accent: '#ff0033', text: '#ffffff', radius: '8px' },
+    { id: 'soundcloud', name: 'SoundCloud', hint: 'Daylight chrome · orange', bg: '#f2f2f2', panel: '#ffffff', accent: '#ff5500', text: '#333333', radius: '3px' },
+    { id: 'tidal', name: 'TIDAL', hint: 'Hard edges · cyan hairlines', bg: '#000000', panel: '#0a0a0a', accent: '#00ffff', text: '#ffffff', radius: '2px' },
+    { id: 'deezer', name: 'Deezer', hint: 'Rounded · purple bounce', bg: '#0f0d13', panel: '#191622', accent: '#a238ff', text: '#ffffff', radius: '12px' },
+    { id: 'amoled', name: 'AMOLED', hint: 'True black · minimal motion', bg: '#000000', panel: '#000000', accent: '#ffffff', text: '#ffffff', radius: '3px' },
+    { id: 'winamp', name: 'Winamp', hint: 'Retro LCD · square corners', bg: '#1a1a1a', panel: '#2b2b2b', accent: '#00ff40', text: '#00ff40', radius: '0px' }
   ];
   const state = {
     manifest: null, stations: [], currentStation: null, currentItem: null,
     lastTrackKey: '', lastAdKey: '', songsSinceAd: 0, consecutiveFailures: 0,
     isPlaying: false, wantsPlayback: false, isRestored: false, volume: .7, timer: null, stalledTimer: null,
     view: 'listen', artworkCache: new Map(), volumeSupported: true,
-    theme: 'apple', prefs: { ads: true }, toastTimer: null
+    theme: 'apple', prefs: { ads: true, volume: true, forceVolume: false }, toastTimer: null,
+    audioCtx: null, gain: null
   };
 
   const $ = (selector, root = document) => root.querySelector(selector);
@@ -68,9 +74,10 @@
 
   function normalizeManifest(manifest) {
     const clean = manifest && typeof manifest === 'object' ? manifest : fallbackManifest;
-    clean.settings = { forceAdAfterSongs: 4, tuneInAdChance: .15, defaultVolume: .7, ...(clean.settings || {}) };
+    clean.settings = { forceAdAfterSongs: 4, tuneInAdChance: .15, defaultVolume: .7, ignoreStations: [], ...(clean.settings || {}) };
     clean.adSets = Array.isArray(clean.adSets) ? clean.adSets : [];
-    clean.stations = (Array.isArray(clean.stations) ? clean.stations : []).map(raw => {
+    const ignored = new Set((clean.settings.ignoreStations || []).map(name => String(name).toLowerCase()));
+    clean.stations = (Array.isArray(clean.stations) ? clean.stations : []).filter(raw => !ignored.has(String(raw.name).toLowerCase())).map(raw => {
       const station = { ...raw, id: stationId(raw), tracks: Array.isArray(raw.tracks) ? raw.tracks : [], adSets: Array.isArray(raw.adSets) ? raw.adSets : [], adFrequency: clamp(Number(raw.adFrequency) || 0, 0, 1) };
       station.tracks = station.tracks.map(track => ({ ...track, title: track.title || fileStem(track.src), artist: track.artist || 'Unknown Artist', weight: Math.max(0, Number(track.weight ?? 1)) })).filter(track => track.src && track.title);
       return station;
@@ -163,6 +170,8 @@
   async function play() {
     if (!state.currentItem) return;
     state.wantsPlayback = true;
+    // The AudioContext needs a user gesture, so the opt-in gain stage is built on first play.
+    if (state.prefs.forceVolume && !state.gain && enableForcedVolume()) updateVolumeVisibility();
     try { await audio.play(); setPlaybackState(true); updatePositionState(); clearToast(); }
     catch (error) {
       // A decode/network failure and a blocked autoplay both land here; only the first
@@ -186,7 +195,7 @@
   }
 
   function setView(view) {
-    state.view = view; const names = { listen: ['PERSONAL RADIO', 'Listen Now'], stations: ['YOUR FREQUENCIES', 'Stations'], library: ['THE COLLECTION', 'Library'], search: ['FIND YOUR SOUND', 'Search'] }; const [kicker, title] = names[view] || names.listen;
+    state.view = view; const names = { listen: ['PERSONAL RADIO', 'Listen Now'], stations: ['YOUR FREQUENCIES', 'Stations'], library: ['THE COLLECTION', 'Library'], search: ['FIND YOUR SOUND', 'Search'], settings: ['PREFERENCES', 'Settings'] }; const [kicker, title] = names[view] || names.listen;
     $('#view-kicker').textContent = kicker; $('#view-title').textContent = title;
     $$('[data-view-panel]').forEach(panel => { const visible = panel.dataset.viewPanel === view; panel.hidden = !visible; panel.classList.toggle('is-visible', visible); });
     $$('[data-view]').forEach(button => { const active = button.dataset.view === view; button.classList.toggle('is-active', active); if (button.closest('nav')) { if (active) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current'); } });
@@ -202,8 +211,8 @@
     $('#sidebar-station').textContent = state.currentStation.name; $('#sidebar-status').textContent = state.currentItem?.isAd ? 'Station ident' : (state.isPlaying ? 'Playing now' : 'Paused');
     $('#sheet-station').textContent = state.currentStation.name.toUpperCase(); $('#sheet-title').textContent = display.title; $('#sheet-artist').textContent = display.artist; $('#sheet-ad-label').textContent = state.currentItem?.isAd ? 'AD · Scrubbing disabled' : '';
     renderArt($('#sheet-art'), art); $('.sheet-panel').style.setProperty('--sheet-art', `url("${absoluteUrl(art)}")`); $('.sheet-panel').classList.toggle('is-playing', state.isPlaying); renderProgress(); updatePlayButtons();
-    const bar = $('#now-playing-bar'); bar.innerHTML = `<div class="bar-inner"><div class="bar-track"><span class="bar-art"></span><span class="bar-copy"><strong>${escapeHtml(display.title)}</strong><span>${escapeHtml(display.artist)}${state.currentItem?.isAd ? ' · AD' : ''}</span></span></div><div class="bar-controls"><div class="transport"><button data-action="previous" aria-label="Previous track">◀◀</button><button class="play-button" data-action="toggle-play" aria-label="Play">▶</button><button data-action="next" aria-label="Next track">▶▶</button></div><div class="scrub-area"><input class="scrubber bar-scrubber" type="range" min="0" max="100" value="0" step=".1" aria-label="Seek through track"><div class="time-row"><span class="bar-elapsed">0:00</span><span class="bar-remaining">-0:00</span></div></div></div><div class="bar-volume"><span class="volume-icon">◒</span><input class="volume-slider" type="range" min="0" max="1" step=".01" value="${state.volume}" aria-label="Volume"><span class="ios-volume-note">Use your device volume</span></div><button class="bar-open" data-action="open-player" aria-label="Open now playing"></button></div>`;
-    renderArt($('.bar-art', bar), art); bindDynamicActions(bar); bindScrubbers(bar);
+    const bar = $('#now-playing-bar'); bar.innerHTML = `<div class="bar-inner"><div class="bar-track"><span class="bar-art"></span><span class="bar-copy"><strong>${escapeHtml(display.title)}</strong><span>${escapeHtml(display.artist)}${state.currentItem?.isAd ? ' · AD' : ''}</span></span></div><div class="bar-controls"><div class="transport"><button data-action="previous" aria-label="Previous track">◀◀</button><button class="play-button" data-action="toggle-play" aria-label="Play">▶</button><button data-action="next" aria-label="Next track">▶▶</button></div><div class="scrub-area"><input class="scrubber bar-scrubber" type="range" min="0" max="100" value="0" step=".1" aria-label="Seek through track"><div class="time-row"><span class="bar-elapsed">0:00</span><span class="bar-remaining">-0:00</span></div></div></div><div class="bar-volume"><span class="volume-icon min" aria-hidden="true">🔈</span><input class="volume-slider" type="range" min="0" max="1" step=".01" value="${state.volume}" aria-label="Volume"><span class="volume-icon max" aria-hidden="true">🔊</span><span class="ios-volume-note">Use your device volume</span></div><button class="bar-open" data-action="open-player" aria-label="Open now playing"></button></div>`;
+    renderArt($('.bar-art', bar), art); bindDynamicActions(bar); bindScrubbers(bar); updateVolumeVisibility();
     const recent = state.stations.filter(station => station.id !== 'all').flatMap(station => station.tracks.slice(0, 2).map(track => ({ track, station }))).slice(0, 5); const listenTracks = $('#listen-tracks'); listenTracks.innerHTML = ''; recent.forEach(({ track, station }) => listenTracks.append(renderTrackRow(track, station)));
     const listenStations = $('#listen-stations'); listenStations.innerHTML = ''; state.stations.filter(station => station.id !== 'all').forEach(station => listenStations.append(renderStationCard(station)));
     const grid = $('#station-grid'); grid.innerHTML = ''; state.stations.forEach(station => grid.append(renderStationCard(station, true)));
@@ -217,7 +226,43 @@
    * element is tagged once to keep repeated renders from stacking duplicate listeners. */
   function bindOnce(element, run) { if (!element || element.dataset.bound) return; element.dataset.bound = '1'; run(); }
   function bindScrubbers(root = document) { $$('.scrubber', root).forEach(input => bindOnce(input, () => { input.addEventListener('input', () => { if (state.currentItem?.isAd || !Number.isFinite(audio.duration)) return; audio.currentTime = audio.duration * (Number(input.value) / 100); renderProgress(); }); })); }
-  function bindDynamicActions(root = document) { $$('[data-action]', root).forEach(button => bindOnce(button, () => { button.addEventListener('click', event => { event.stopPropagation(); const action = button.dataset.action; if (action === 'toggle-play') togglePlay(); if (action === 'next') nextTrack(); if (action === 'previous') previousTrack(); if (action === 'open-player') openPlayer(); if (action === 'close-player') closePlayer(); if (action === 'open-settings') openSettings(); if (action === 'close-settings') closeSettings(); if (action === 'next-station') { const index = state.stations.findIndex(station => station.id === state.currentStation.id); tuneStation(state.stations[(index + 1) % state.stations.length]); } }); })); const volume = $('.volume-slider', root); bindOnce(volume, () => volume.addEventListener('input', () => { state.volume = Number(volume.value); audio.volume = state.volume; saveState(); })); }
+  function bindDynamicActions(root = document) { $$('[data-action]', root).forEach(button => bindOnce(button, () => { button.addEventListener('click', event => { event.stopPropagation(); const action = button.dataset.action; if (action === 'toggle-play') togglePlay(); if (action === 'next') nextTrack(); if (action === 'previous') previousTrack(); if (action === 'open-player') openPlayer(); if (action === 'close-player') closePlayer(); if (action === 'next-station') { const index = state.stations.findIndex(station => station.id === state.currentStation.id); tuneStation(state.stations[(index + 1) % state.stations.length]); } }); })); bindVolumeSliders(root); }
+
+  /* --- Volume -------------------------------------------------------------- */
+  function applyVolume(value, { save = true } = {}) {
+    state.volume = clamp(Number(value) || 0, 0, 1);
+    audio.volume = state.volume;
+    if (state.gain) state.gain.gain.value = state.volume;
+    $$('.volume-slider').forEach(input => { if (Number(input.value) !== state.volume) input.value = state.volume; });
+    if (save) saveState();
+  }
+  function bindVolumeSliders(root = document) { $$('.volume-slider', root).forEach(input => bindOnce(input, () => { input.value = state.volume; input.addEventListener('input', () => applyVolume(input.value)); })); }
+  function updateVolumeVisibility() {
+    const wanted = state.prefs.volume !== false;
+    const usable = state.volumeSupported || Boolean(state.gain);
+    $$('.volume-row, .bar-volume').forEach(row => { row.hidden = !wanted; });
+    $$('.volume-slider').forEach(input => { input.hidden = !usable; });
+    $$('.ios-volume-note').forEach(note => { note.style.display = usable ? 'none' : 'inline'; });
+    const forceRow = $('#row-force-volume'); if (forceRow) forceRow.hidden = state.volumeSupported;
+  }
+  /* iOS makes HTMLMediaElement.volume read-only, so the only way to honour the slider there
+   * is a Web Audio gain stage. It stays opt-in: routing through an AudioContext lets iOS
+   * suspend playback in the background, which is exactly what this player avoids by default. */
+  function enableForcedVolume() {
+    if (state.gain) return true;
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return false;
+    try {
+      state.audioCtx = new Ctx();
+      const source = state.audioCtx.createMediaElementSource(audio);
+      state.gain = state.audioCtx.createGain();
+      state.gain.gain.value = state.volume;
+      source.connect(state.gain).connect(state.audioCtx.destination);
+      state.audioCtx.resume?.();
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) state.audioCtx?.resume?.(); });
+      return true;
+    } catch (error) { console.warn('Web Audio volume unavailable:', error); state.audioCtx = null; state.gain = null; return false; }
+  }
   function renderSearch(query) { const results = $('#search-results'); if (!results) return; const term = query.toLowerCase().trim(); if (!term) { results.innerHTML = '<div class="empty-state">Search your radio library.</div>'; return; } const matches = []; state.stations.filter(station => station.id !== 'all').forEach(station => station.tracks.forEach(track => { if (`${track.title} ${track.artist} ${station.name}`.toLowerCase().includes(term)) matches.push({ track, station }); })); results.innerHTML = ''; if (!matches.length) { results.innerHTML = '<div class="empty-state">No signal found.</div>'; return; } matches.forEach(({ track, station }) => results.append(renderTrackRow(track, station))); }
   function escapeHtml(value) { return String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#039;' }[char])); }
   function announce(message) { const live = $('#live-region'); live.textContent = ''; window.setTimeout(() => { live.textContent = message; }, 20); }
@@ -236,9 +281,6 @@
   function showError(message) { $('#sidebar-status').textContent = message; showToast(message, true); announce(message); }
   function openPlayer() { $('#player-sheet').classList.add('is-open'); $('#player-sheet').setAttribute('aria-hidden', 'false'); }
   function closePlayer() { $('#player-sheet').classList.remove('is-open'); $('#player-sheet').setAttribute('aria-hidden', 'true'); }
-  function openSettings() { renderThemeOptions(); $('#settings-sheet').classList.add('is-open'); $('#settings-sheet').setAttribute('aria-hidden', 'false'); }
-  function closeSettings() { $('#settings-sheet').classList.remove('is-open'); $('#settings-sheet').setAttribute('aria-hidden', 'true'); }
-
   /* --- Themes and preferences --------------------------------------------- */
   function loadPrefs() {
     let theme = 'apple';
@@ -275,6 +317,17 @@
   function setupSettings() {
     const ads = $('#setting-ads');
     if (ads) { ads.checked = state.prefs.ads !== false; ads.addEventListener('change', () => { state.prefs.ads = ads.checked; savePrefs(); showToast(ads.checked ? 'Station idents on' : 'Station idents off'); }); }
+    const volume = $('#setting-volume');
+    if (volume) { volume.checked = state.prefs.volume !== false; volume.addEventListener('change', () => { state.prefs.volume = volume.checked; savePrefs(); updateVolumeVisibility(); showToast(volume.checked ? 'Volume slider shown' : 'Volume slider hidden'); }); }
+    const force = $('#setting-force-volume');
+    if (force) {
+      force.checked = Boolean(state.prefs.forceVolume);
+      force.addEventListener('change', () => {
+        if (!force.checked) { state.prefs.forceVolume = false; savePrefs(); showToast('Reload the page to hand volume back to your device.'); return; }
+        if (enableForcedVolume()) { state.prefs.forceVolume = true; savePrefs(); applyVolume(state.volume); updateVolumeVisibility(); showToast('In-app volume enabled.'); }
+        else { force.checked = false; showToast('Web Audio is unavailable in this browser.', true); }
+      });
+    }
     renderThemeOptions();
   }
 
@@ -288,7 +341,7 @@
     audio.addEventListener('play', () => setPlaybackState(true)); audio.addEventListener('pause', () => setPlaybackState(false)); audio.addEventListener('timeupdate', () => { renderProgress(); if (state.isPlaying) saveStateIfDue(); }); audio.addEventListener('durationchange', renderProgress); audio.addEventListener('loadedmetadata', renderProgress); audio.addEventListener('ended', stageAdOrSongAfterEnd); audio.addEventListener('loadeddata', () => { state.consecutiveFailures = 0; clearTimeout(state.stalledTimer); }); audio.addEventListener('error', () => handlePlaybackFailure('Could not load this file')); audio.addEventListener('stalled', () => { clearTimeout(state.stalledTimer); state.stalledTimer = window.setTimeout(() => { if (audio.readyState < 3) handlePlaybackFailure('Playback stalled'); }, 1800); });
     state.timer = window.setInterval(() => { if (state.isPlaying) { saveState(); updatePositionState(); } }, 5000);
     audio.volume = state.volume;
-    window.setTimeout(() => { const uaSuggestsIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); state.volumeSupported = !uaSuggestsIOS && Math.abs(audio.volume - state.volume) < .1; $$('.volume-slider').forEach(input => { input.hidden = !state.volumeSupported; }); $$('.ios-volume-note').forEach(note => { note.style.display = state.volumeSupported ? 'none' : 'inline'; }); }, 0);
+    window.setTimeout(() => { const uaSuggestsIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); state.volumeSupported = !uaSuggestsIOS && Math.abs(audio.volume - state.volume) < .1; updateVolumeVisibility(); }, 0);
   }
   let lastSavedAt = 0; function saveStateIfDue() { const now = Date.now(); if (now - lastSavedAt > 4800) { saveState(); lastSavedAt = now; } }
   function handlePlaybackFailure(reason) {
@@ -304,7 +357,7 @@
   function setupEvents() {
     $$('[data-view]').forEach(button => button.addEventListener('click', () => setView(button.dataset.view)));
     bindDynamicActions(); bindScrubbers(); $('#search-input').addEventListener('input', event => renderSearch(event.target.value));
-    document.addEventListener('keydown', event => { if (event.key === 'Escape') { closeSettings(); closePlayer(); return; } if (event.target.matches('input')) return; if (event.code === 'Space') { event.preventDefault(); togglePlay(); } if (event.key === 'ArrowRight' && event.shiftKey) nextTrack(); else if (event.key === 'ArrowLeft' && event.shiftKey) previousTrack(); else if (event.key === 'ArrowRight') seekBy(10); else if (event.key === 'ArrowLeft') seekBy(-10); else if (event.key === '[') { const index = state.stations.findIndex(station => station.id === state.currentStation.id); tuneStation(state.stations[(index - 1 + state.stations.length) % state.stations.length]); } else if (event.key === ']') { const index = state.stations.findIndex(station => station.id === state.currentStation.id); tuneStation(state.stations[(index + 1) % state.stations.length]); } });
+    document.addEventListener('keydown', event => { if (event.key === 'Escape') { closePlayer(); return; } if (event.target.matches('input')) return; if (event.code === 'Space') { event.preventDefault(); togglePlay(); } if (event.key === 'ArrowRight' && event.shiftKey) nextTrack(); else if (event.key === 'ArrowLeft' && event.shiftKey) previousTrack(); else if (event.key === 'ArrowRight') seekBy(10); else if (event.key === 'ArrowLeft') seekBy(-10); else if (event.key === '[') { const index = state.stations.findIndex(station => station.id === state.currentStation.id); tuneStation(state.stations[(index - 1 + state.stations.length) % state.stations.length]); } else if (event.key === ']') { const index = state.stations.findIndex(station => station.id === state.currentStation.id); tuneStation(state.stations[(index + 1) % state.stations.length]); } });
     window.addEventListener('pause', saveState); window.addEventListener('pagehide', saveState);
     let touchStart = 0; $('.sheet-panel').addEventListener('touchstart', event => { touchStart = event.touches[0].clientY; }, { passive: true }); $('.sheet-panel').addEventListener('touchend', event => { if (event.changedTouches[0].clientY - touchStart > 80) closePlayer(); }, { passive: true });
   }

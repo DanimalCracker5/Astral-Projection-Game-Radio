@@ -44,25 +44,48 @@ Then open [http://localhost:8000](http://localhost:8000). For GitHub Pages, crea
 
 Use HTTPS in production. iPhone lock-screen controls and the most reliable background playback behavior require HTTPS, and the best experience comes from using Safari's Share → Add to Home Screen, then launching the standalone Radio app from the Home Screen.
 
-## Themes
+## Settings
 
-Open **Settings** (the gear in the header, or the sidebar entry) to switch skins. The choice is saved in `localStorage` and applied before first paint, so it survives reloads without flashing.
+**Settings** is a normal view, sitting last in the sidebar on desktop and last in the tab bar on phones. The choices persist in `localStorage`; the theme is applied by an inline script in `<head>` before first paint, so reloads never flash the wrong palette.
+
+### Themes
 
 | Theme | Look |
 | --- | --- |
-| Apple Music | The original red accent, frosted bar, soft 12px radii. Follows your system light/dark setting. |
-| Spotify | Signal green, charcoal panels, tighter radii, green play buttons that lift on hover. |
-| AMOLED | True black everywhere, monochrome accent, hairline borders, grayscale artwork that colors in on hover, and slower minimal motion. |
+| Apple Music | The original red accent and soft 12px radii. The only skin that follows your system light/dark setting. |
+| Spotify | Signal green, charcoal panels, tight radii, green play buttons that lift on hover. |
+| YouTube Music | Near-black surfaces, hot red accent, pill-shaped navigation. |
+| SoundCloud | The one light theme — daylight chrome, orange accent, square corners. |
+| TIDAL | Black with cyan hairlines, 2px radii, uppercase letterspaced headings. |
+| Deezer | Deep violet panels, 14px radii, cards that bounce on hover. |
+| AMOLED | True black, monochrome accent, hairline borders, grayscale artwork that colors in on hover, slower motion. |
+| Winamp | Retro LCD green on grey, zero radii, monospace, bevelled buttons. |
 
-Every skin is driven by CSS custom properties in the `:root[data-theme="…"]` blocks at the top of `styles.css`, so adding a fourth is a matter of copying a token block and appending an entry to `THEMES` in `app.js`.
+Every skin is only CSS custom properties in the `:root[data-theme="…"]` blocks at the top of `styles.css` — markup and layout are identical across all eight. Adding a ninth means copying a token block and appending an entry to `THEMES` in `app.js`.
 
-Settings also carries a **Station idents** switch that mutes ad breaks without editing the manifest.
+### Playback switches
+
+- **Volume slider** — shows the Apple-Music-style volume row (quiet speaker, track, loud speaker) in both the now-playing bar and the full player sheet. Turn it off to hide both.
+- **Force in-app volume** — only appears on devices that ignore web volume control (iPhone/iPad). See the volume note below.
+- **Station idents** — mutes ad breaks and jingles without editing the manifest.
+
+## Hiding a station
+
+Add its folder name to `settings.ignoreStations` in `music/manifest.json`:
+
+```json
+"settings": { "ignoreStations": ["None"] }
+```
+
+Both the player and `tools/build-manifest.mjs` respect the list, so the files can stay on disk and a regenerated manifest will not bring the station back.
 
 ## Playback notes
 
 The player keeps one long-lived audio element for playback, uses the Media Session API, never pauses because the page is hidden, and preloads the next track in a separate audio element without playing it. The optional service worker is not registered by default; if you enable it, keep its audio/range-request bypass intact.
 
-Volume control is available on desktop. On iPhone, the web platform does not reliably honor programmatic volume changes, so the slider is replaced with “Use your device volume.”
+Volume control works on desktop. On iPhone, `HTMLMediaElement.volume` is read-only by design — Apple reserves output level for the hardware buttons — so the slider is replaced with “Use your device volume.”
+
+The **Force in-app volume** switch in Settings is the escape hatch. It routes playback through a Web Audio `GainNode`, which the slider *can* control on iOS. It is off by default and deliberately so: an `AudioContext` gets suspended when iOS backgrounds the tab, which is exactly the background playback this player is built to protect. The graph is only built after you enable the switch and press play, so leaving it off keeps the audio path untouched. Turning it back off needs a reload.
 
 To turn on shell caching, uncomment a service-worker registration at the end of `app.js`:
 

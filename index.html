@@ -25,7 +25,7 @@
         <button class="nav-item" data-view="stations"><span class="nav-icon">▦</span><span>Stations</span></button>
         <button class="nav-item" data-view="library"><span class="nav-icon">♫</span><span>Library</span></button>
         <button class="nav-item" data-view="search"><span class="nav-icon">⌕</span><span>Search</span></button>
-        <button class="nav-item" data-action="open-settings"><span class="nav-icon">⚙</span><span>Settings</span></button>
+        <button class="nav-item" data-view="settings"><span class="nav-icon">⚙</span><span>Settings</span></button>
       </nav>
       <div class="sidebar-station-note">
         <span class="eyebrow">ON AIR</span>
@@ -41,10 +41,7 @@
           <p class="eyebrow" id="view-kicker">PERSONAL RADIO</p>
           <h1 id="view-title">Listen Now</h1>
         </div>
-        <div class="topbar-actions">
-          <button class="round-button mobile-search-button" data-view="search" aria-label="Search"><span>⌕</span></button>
-          <button class="round-button" data-action="open-settings" aria-label="Settings"><span>⚙</span></button>
-        </div>
+        <button class="round-button mobile-search-button" data-view="search" aria-label="Search"><span>⌕</span></button>
       </header>
       <div class="views">
         <section class="view is-visible" id="view-listen" data-view-panel="listen" aria-labelledby="view-title">
@@ -73,6 +70,29 @@
           <label class="search-field"><span aria-hidden="true">⌕</span><input id="search-input" type="search" placeholder="Artists, songs, stations" autocomplete="off"></label>
           <div class="search-results" id="search-results"><div class="empty-state">Search your radio library.</div></div>
         </section>
+
+        <section class="view" id="view-settings" data-view-panel="settings" aria-labelledby="view-title" hidden>
+          <section class="settings-group" aria-labelledby="theme-heading">
+            <h3 id="theme-heading">Appearance</h3>
+            <p class="settings-hint">Dress the player up as your favorite app.</p>
+            <div class="theme-options" id="theme-options" role="radiogroup" aria-labelledby="theme-heading"></div>
+          </section>
+          <section class="settings-group" aria-labelledby="playback-heading">
+            <h3 id="playback-heading">Playback</h3>
+            <label class="settings-row">
+              <span><strong>Volume slider</strong><small>Show the in-app volume control</small></span>
+              <input type="checkbox" id="setting-volume" class="settings-toggle" checked>
+            </label>
+            <label class="settings-row" id="row-force-volume" hidden>
+              <span><strong>Force in-app volume</strong><small>iPhone ignores web volume control. This routes audio through Web Audio so the slider works — but playback may stop when you leave the tab. Reload to undo.</small></span>
+              <input type="checkbox" id="setting-force-volume" class="settings-toggle">
+            </label>
+            <label class="settings-row">
+              <span><strong>Station idents</strong><small>Ad breaks and jingles between songs</small></span>
+              <input type="checkbox" id="setting-ads" class="settings-toggle" checked>
+            </label>
+          </section>
+        </section>
       </div>
     </main>
   </div>
@@ -83,6 +103,7 @@
     <button class="nav-item" data-view="stations"><span class="nav-icon">▦</span><span>Stations</span></button>
     <button class="nav-item" data-view="library"><span class="nav-icon">♫</span><span>Library</span></button>
     <button class="nav-item" data-view="search"><span class="nav-icon">⌕</span><span>Search</span></button>
+    <button class="nav-item" data-view="settings"><span class="nav-icon">⚙</span><span>Settings</span></button>
   </nav>
 
   <div class="player-sheet" id="player-sheet" aria-hidden="true">
@@ -95,35 +116,8 @@
       <div class="sheet-meta"><div><h2 id="sheet-title">Ready to tune in</h2><p id="sheet-artist">Personal Radio</p></div><button class="round-button sheet-more" aria-label="More options">•••</button></div>
       <div class="scrub-area"><input class="scrubber sheet-scrubber" id="sheet-scrubber" type="range" min="0" max="100" value="0" step="0.1" aria-label="Seek through track"><div class="time-row"><span id="sheet-elapsed">0:00</span><span id="sheet-remaining">-0:00</span></div></div>
       <div class="transport large-transport"><button data-action="previous" aria-label="Previous track">◀◀</button><button class="play-button large-play" data-action="toggle-play" aria-label="Play">▶</button><button data-action="next" aria-label="Next track">▶▶</button></div>
+      <div class="volume-row" id="sheet-volume"><span class="volume-icon min" aria-hidden="true">🔈</span><input class="volume-slider" type="range" min="0" max="1" step=".01" aria-label="Volume"><span class="volume-icon max" aria-hidden="true">🔊</span><span class="ios-volume-note">Use your device volume</span></div>
       <div class="sheet-footer"><span id="sheet-ad-label"></span><button class="sheet-station-action" data-action="next-station">Tune another station</button></div>
-    </section>
-  </div>
-
-  <div class="settings-sheet" id="settings-sheet" aria-hidden="true">
-    <div class="sheet-backdrop" data-action="close-settings"></div>
-    <section class="settings-panel" role="dialog" aria-modal="true" aria-labelledby="settings-title">
-      <div class="grab-handle" aria-hidden="true"></div>
-      <header class="settings-header">
-        <div>
-          <p class="eyebrow">PREFERENCES</p>
-          <h2 id="settings-title">Settings</h2>
-        </div>
-        <button class="round-button" data-action="close-settings" aria-label="Close settings"><span>✕</span></button>
-      </header>
-      <div class="settings-body">
-        <section class="settings-group" aria-labelledby="theme-heading">
-          <h3 id="theme-heading">Appearance</h3>
-          <p class="settings-hint">Dress the player up as your favorite app.</p>
-          <div class="theme-options" id="theme-options" role="radiogroup" aria-labelledby="theme-heading"></div>
-        </section>
-        <section class="settings-group" aria-labelledby="playback-heading">
-          <h3 id="playback-heading">Playback</h3>
-          <label class="settings-row">
-            <span><strong>Station idents</strong><small>Ad breaks and jingles between songs</small></span>
-            <input type="checkbox" id="setting-ads" class="settings-toggle" checked>
-          </label>
-        </section>
-      </div>
     </section>
   </div>
 
@@ -135,7 +129,10 @@
   "settings": {
     "forceAdAfterSongs": 4,
     "tuneInAdChance": 0.15,
-    "defaultVolume": 0.7
+    "defaultVolume": 0.7,
+    "ignoreStations": [
+      "None"
+    ]
   },
   "sharedAdSets": [
     {
@@ -440,20 +437,6 @@
           "title": "Yayy Cool Guitar E Minor",
           "artist": "Me",
           "src": "music/Lofi/Yayy Cool Guitar E Minor.mp3",
-          "weight": 1
-        }
-      ]
-    },
-    {
-      "name": "None",
-      "art": "art/astral-icon.png",
-      "adFrequency": 0,
-      "adSets": [],
-      "tracks": [
-        {
-          "title": "",
-          "artist": "Me",
-          "src": "music/None/-.wav",
           "weight": 1
         }
       ]

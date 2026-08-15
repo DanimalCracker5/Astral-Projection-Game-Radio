@@ -23,13 +23,17 @@ try { previous = JSON.parse(await fs.readFile(manifestPath, 'utf8')); } catch { 
 const previousStations = new Map((previous.stations || []).map(station => [station.name, station]));
 const previousAdSets = new Map((previous.adSets || []).map(set => [set.name, set]));
 
+/* settings.ignoreStations keeps a folder on disk without publishing it as a station, so a
+ * regenerated manifest never resurrects one you deliberately dropped. */
+const ignored = new Set((previous.settings?.ignoreStations || []).map(name => String(name).toLowerCase()));
 const nestedStationRoot = await findDirectory(musicDir, ['stations']);
 const stationRoot = nestedStationRoot ? path.join(musicDir, nestedStationRoot) : musicDir;
 let stationDirs = await childDirectories(stationRoot);
 if (stationRoot === musicDir) stationDirs = stationDirs.filter(name => !['ads', 'stations'].includes(name.toLowerCase()));
+stationDirs = stationDirs.filter(name => !ignored.has(name.toLowerCase()));
 stationDirs.sort((a, b) => a.localeCompare(b));
 const stations = [];
-const stationNames = stationDirs.length ? stationDirs : [...previousStations.keys()];
+const stationNames = (stationDirs.length ? stationDirs : [...previousStations.keys()]).filter(name => !ignored.has(String(name).toLowerCase()));
 for (const name of stationNames) {
   const old = previousStations.get(name) || {};
   const art = await existingArt(old.art) || defaultArt(name);
