@@ -5,6 +5,8 @@
  *   visibilitychange, blur, or pagehide. The Media Session API mirrors the controls.
  * - Never set crossorigin on the audio elements. The attribute forces a CORS check that
  *   same-folder files cannot satisfy over file://, so every track fails to load.
+ * - Do not load a second <audio> on iOS: a preloader steals the audio session and
+ *   stops playback when the phone is locked or the tab is backgrounded.
  * - Use timeupdate/setInterval instead of requestAnimationFrame for state and progress.
  * - Do not use Web Audio for volume: iOS ignores audio.volume, so detect it and defer
  *   volume control to the device when necessary. HTTPS is required for lock-screen UI.
@@ -21,6 +23,7 @@
   const PREFS_KEY = 'personal-radio-prefs-v1';
   const RECENT_KEY = 'personal-radio-recent-v1';
   const GHOST_ART = 'art/astral-icon.png';
+  const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
   /* Four skins, and each one is meant to read as a different application: its own shell
    * layout, its own copy on the front page, its own motion. The tokens here only seed the
@@ -54,7 +57,7 @@
     isPlaying: false, wantsPlayback: false, isRestored: false, volume: .7, timer: null, stalledTimer: null,
     view: 'listen', artworkCache: new Map(), volumeSupported: true, recents: [],
     theme: 'red', prefs: { ...DEFAULT_PREFS }, toastTimer: null, sheetTimer: null,
-    audioCtx: null, gain: null
+    audioCtx: null, gain: null, ignorePause: false
   };
 
   /* One set of transport glyphs for every button the app draws. The play control keeps both
@@ -228,7 +231,17 @@
     return [...found, ...seeded.filter(pair => !seen.has(pair.track.src))].slice(0, 6);
   }
 
-  function preloadNext() { if (!state.currentStation) return; const next = chooseTrack(state.currentStation); if (next?.src) { preloader.src = next.src; preloader.load(); } }
+  function preloadNext() {
+    // A second media element can steal iOS's audio session and stop playback when the
+    // tab is backgrounded or the phone is locked, so the preloader stays off there.
+    if (isIOS() || !preloader || !state.currentStation) return;
+    const next = chooseTrack(state.currentStation);
+    if (!next?.src) return;
+    const nextUrl = absoluteUrl(next.src);
+    if (nextUrl === audio.src || nextUrl === audio.currentSrc) return;
+    preloader.src = next.src;
+    preloader.load();
+  }
 
   function stageTrack(station, item, options = {}) {
     if (!station || !item) return;
@@ -236,12 +249,14 @@
     state.currentStation = station; state.currentItem = { ...item, station, isAd: Boolean(item.isAd) }; state.lastTrackKey = state.currentItem.isAd ? state.lastTrackKey : trackKey(state.currentItem);
     rememberTrack(station, state.currentItem);
     if (options.position) { const setPosition = () => { if (Number.isFinite(audio.duration)) audio.currentTime = clamp(options.position, 0, audio.duration); renderProgress(); }; audio.addEventListener('loadedmetadata', setPosition, { once: true }); }
+    state.ignorePause = true;
     audio.src = state.currentItem.src; audio.load(); pushVolume(); setMediaSession(state.currentItem); renderAll(); preloadNext();
+    window.setTimeout(() => { state.ignorePause = false; }, 250);
     if (options.announce !== false) announce(`${state.currentItem.isAd ? 'Ad' : 'Now playing'} ${state.currentItem.title} on ${station.name}`);
     if (options.autoplay) play(); else setPlaybackState(false);
   }
 
-  function stageNextSong({ autoplay = state.isPlaying, announce = true, resetPosition = true } = {}) { const next = chooseTrack(state.currentStation); if (!next) return showError('This station has no playable tracks.'); stageTrack(state.currentStation, next, { autoplay, announce, position: resetPosition ? 0 : undefined }); }
+  function stageNextSong({ autoplay = state.wantsPlayback, announce = true, resetPosition = true } = {}) { const next = chooseTrack(state.currentStation); if (!next) return showError('This station has no playable tracks.'); stageTrack(state.currentStation, next, { autoplay, announce, position: resetPosition ? 0 : undefined }); }
 
   function stageAdOrSongAfterEnd() {
     if (state.currentItem?.isAd) { state.songsSinceAd = 0; stageNextSong({ autoplay: true }); return; }
@@ -255,7 +270,7 @@
     state.wantsPlayback = true;
     // The AudioContext needs a user gesture, so the opt-in gain stage is built on first play.
     if (state.prefs.forceVolume && !state.gain && enableForcedVolume()) updateVolumeVisibility();
-    try { await audio.play(); setPlaybackState(true); updatePositionState(); clearToast(); }
+    try { await audio.play(); setPlaybackState(true); updatePositionState(); setupMediaSession(); clearToast(); }
     catch (error) {
       // A decode/network failure and a blocked autoplay both land here; only the first
       // is worth skipping the file over.
@@ -265,9 +280,19 @@
     }
   }
   function pause() { state.wantsPlayback = false; audio.pause(); setPlaybackState(false); saveState(); }
+  let resumeTimer = 0;
+  function resumeIfWanted() {
+    if (!state.wantsPlayback || state.ignorePause || !audio.paused) return;
+    if (audio.ended || (Number.isFinite(audio.duration) && audio.duration > 0 && audio.currentTime >= audio.duration - .15)) return;
+    window.clearTimeout(resumeTimer);
+    resumeTimer = window.setTimeout(() => {
+      if (!state.wantsPlayback || state.ignorePause || audio.ended || !audio.paused) return;
+      audio.play().then(() => setPlaybackState(true)).catch(() => {});
+    }, 60);
+  }
   function togglePlay() { state.isPlaying ? pause() : play(); }
-  function nextTrack() { if (!state.currentStation) return; stageNextSong({ autoplay: state.isPlaying, announce: true }); }
-  function previousTrack() { if (audio.currentTime > 5) { audio.currentTime = 0; renderProgress(); return; } stageNextSong({ autoplay: state.isPlaying, announce: true }); }
+  function nextTrack() { if (!state.currentStation) return; stageNextSong({ autoplay: state.wantsPlayback, announce: true }); }
+  function previousTrack() { if (audio.currentTime > 5) { audio.currentTime = 0; renderProgress(); return; } stageNextSong({ autoplay: state.wantsPlayback, announce: true }); }
   function seekBy(seconds) { if (state.currentItem?.isAd || !Number.isFinite(audio.duration)) return; audio.currentTime = clamp(audio.currentTime + seconds, 0, audio.duration); updatePositionState(); renderProgress(); }
 
   function tuneStation(station, { tuneIn = true } = {}) {
@@ -276,8 +301,8 @@
     const openWithAd = tuneIn && state.prefs.ads && state.prefs.adOnTuneIn !== false && stationAdChance(station) > 0
       && Number(state.manifest.settings.tuneInAdChance) > 0
       && Math.random() < clamp(Number(state.manifest.settings.tuneInAdChance) * Number(state.prefs.adFrequency ?? 1), 0, 1);
-    if (openWithAd) { const ad = chooseAd(station); if (ad) { state.lastAdKey = ad.src; stageTrack(station, { ...ad, isAd: true }, { autoplay: state.isPlaying, announce: true }); return; } }
-    stageTrack(station, next, { autoplay: state.isPlaying, announce: true });
+    if (openWithAd) { const ad = chooseAd(station); if (ad) { state.lastAdKey = ad.src; stageTrack(station, { ...ad, isAd: true }, { autoplay: state.wantsPlayback, announce: true }); return; } }
+    stageTrack(station, next, { autoplay: state.wantsPlayback, announce: true });
   }
 
   function setView(view) {
@@ -396,7 +421,7 @@
       state.gain.gain.value = clamp(outputVolume(), 0, 2);
       source.connect(state.gain).connect(state.audioCtx.destination);
       state.audioCtx.resume?.();
-      document.addEventListener('visibilitychange', () => { if (!document.hidden) state.audioCtx?.resume?.(); });
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) { state.audioCtx?.resume?.(); resumeIfWanted(); } });
       return true;
     } catch (error) { console.warn('Web Audio volume unavailable:', error); state.audioCtx = null; state.gain = null; return false; }
   }
@@ -543,10 +568,29 @@
   }
 
   function setupAudio() {
-    audio.addEventListener('play', () => setPlaybackState(true)); audio.addEventListener('pause', () => setPlaybackState(false)); audio.addEventListener('timeupdate', () => { renderProgress(); if (state.isPlaying) saveStateIfDue(); }); audio.addEventListener('durationchange', renderProgress); audio.addEventListener('loadedmetadata', renderProgress); audio.addEventListener('ended', stageAdOrSongAfterEnd); audio.addEventListener('loadeddata', () => { state.consecutiveFailures = 0; clearTimeout(state.stalledTimer); }); audio.addEventListener('error', () => handlePlaybackFailure('Could not load this file')); audio.addEventListener('stalled', () => { clearTimeout(state.stalledTimer); state.stalledTimer = window.setTimeout(() => { if (audio.readyState < 3) handlePlaybackFailure('Playback stalled'); }, 1800); });
-    state.timer = window.setInterval(() => { if (state.isPlaying) { saveState(); updatePositionState(); } }, 5000);
+    audio.setAttribute('playsinline', '');
+    audio.setAttribute('webkit-playsinline', '');
+    audio.addEventListener('play', () => setPlaybackState(true));
+    audio.addEventListener('pause', () => {
+      // iOS often pauses the element when the tab is hidden or the phone locks.
+      // If the user still wants playback, try to keep the session alive instead of
+      // treating that as a press of the pause button.
+      if (state.ignorePause) return;
+      if (audio.ended || (Number.isFinite(audio.duration) && audio.duration > 0 && audio.currentTime >= audio.duration - .15)) return;
+      if (state.wantsPlayback) { resumeIfWanted(); return; }
+      setPlaybackState(false);
+    });
+    audio.addEventListener('timeupdate', () => { renderProgress(); if (state.isPlaying) saveStateIfDue(); });
+    audio.addEventListener('durationchange', renderProgress);
+    audio.addEventListener('loadedmetadata', renderProgress);
+    audio.addEventListener('ended', stageAdOrSongAfterEnd);
+    audio.addEventListener('loadeddata', () => { state.consecutiveFailures = 0; clearTimeout(state.stalledTimer); });
+    audio.addEventListener('error', () => handlePlaybackFailure('Could not load this file'));
+    audio.addEventListener('stalled', () => { clearTimeout(state.stalledTimer); state.stalledTimer = window.setTimeout(() => { if (audio.readyState < 3) handlePlaybackFailure('Playback stalled'); }, 1800); });
+    audio.addEventListener('webkitendinterruption', resumeIfWanted);
+    state.timer = window.setInterval(() => { if (state.isPlaying || state.wantsPlayback) { saveState(); updatePositionState(); if (document.hidden) resumeIfWanted(); } }, 5000);
     pushVolume();
-    window.setTimeout(() => { const uaSuggestsIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); state.volumeSupported = !uaSuggestsIOS && Math.abs(audio.volume - clamp(outputVolume(), 0, 1)) < .1; updateVolumeVisibility(); }, 0);
+    window.setTimeout(() => { state.volumeSupported = !isIOS() && Math.abs(audio.volume - clamp(outputVolume(), 0, 1)) < .1; updateVolumeVisibility(); }, 0);
   }
   let lastSavedAt = 0; function saveStateIfDue() { const now = Date.now(); if (now - lastSavedAt > 4800) { saveState(); lastSavedAt = now; } }
   function handlePlaybackFailure(reason) {
@@ -563,7 +607,12 @@
     $$('[data-view]').forEach(button => button.addEventListener('click', () => setView(button.dataset.view)));
     bindDynamicActions(); bindScrubbers(); $('#search-input').addEventListener('input', event => renderSearch(event.target.value));
     document.addEventListener('keydown', event => { if (event.key === 'Escape') { closePlayer(); return; } if (event.target.matches('input')) return; if (event.code === 'Space') { event.preventDefault(); togglePlay(); } if (event.key === 'ArrowRight' && event.shiftKey) nextTrack(); else if (event.key === 'ArrowLeft' && event.shiftKey) previousTrack(); else if (event.key === 'ArrowRight') seekBy(10); else if (event.key === 'ArrowLeft') seekBy(-10); else if (event.key === '[') { const index = state.stations.findIndex(station => station.id === state.currentStation.id); tuneStation(state.stations[(index - 1 + state.stations.length) % state.stations.length]); } else if (event.key === ']') { const index = state.stations.findIndex(station => station.id === state.currentStation.id); tuneStation(state.stations[(index + 1) % state.stations.length]); } });
-    window.addEventListener('pause', saveState); window.addEventListener('pagehide', saveState);
+    window.addEventListener('pagehide', saveState);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) { saveState(); return; }
+      state.audioCtx?.resume?.();
+      resumeIfWanted();
+    });
     /* Drag the sheet down to dismiss: the panel follows the finger, then either snaps home
      * or hands off to the close animation. */
     const panel = $('.sheet-panel');
