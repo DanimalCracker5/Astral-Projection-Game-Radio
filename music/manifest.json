@@ -92,7 +92,7 @@
     "stations":  [
                      {
                          "name":  "Combat",
-                         "art":  "art/astral.png",
+                         "art":  "art/combat.jpg",
                          "adFrequency":  0,
                          "adSets":  [
                                         "AI Reference"
@@ -174,7 +174,7 @@
                      },
                      {
                          "name":  "Lofi",
-                         "art":  "art/astral-icon.png",
+                         "art":  "art/astral.png",
                          "adFrequency":  0.12,
                          "adSets":  [
                                         "Useless Facts"

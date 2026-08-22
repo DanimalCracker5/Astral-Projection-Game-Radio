@@ -9,7 +9,9 @@ const audioExtensions = new Set(['.mp3', '.wav', '.ogg', '.m4a', '.aac', '.flac'
 
 const titleFromFile = file => path.basename(file, path.extname(file)).replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
 const rel = file => path.relative(root, file).split(path.sep).join('/');
-const defaultArt = name => String(name).toLowerCase() === 'combat' ? 'art/astral.png' : 'art/astral-icon.png';
+/* Cover art per station folder. Anything unlisted falls back to the ghost. */
+const stationArtDefaults = { combat: 'art/combat.jpg', lofi: 'art/astral.png' };
+const defaultArt = name => stationArtDefaults[String(name).toLowerCase()] || 'art/astral-icon.png';
 const childDirectories = async directory => { try { return (await fs.readdir(directory, { withFileTypes: true })).filter(entry => entry.isDirectory()).map(entry => entry.name); } catch { return []; } };
 const findDirectory = async (directory, names) => { const wanted = new Set(names.map(name => name.toLowerCase())); return (await childDirectories(directory)).find(name => wanted.has(name.toLowerCase())) || null; };
 const existingArt = async value => { if (!value || String(value).startsWith('data:') || String(value).startsWith('http')) return value || null; return fs.stat(path.resolve(root, value)).then(() => value).catch(() => null); };

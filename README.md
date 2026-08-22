@@ -1,6 +1,6 @@
 # Radio
 
-A small, static personal web radio player for the music folders shown in your screenshot. It has an Apple Music-style responsive interface, weighted random station playback, station idents/ads, Media Session lock-screen controls, persistence, search, and deterministic artwork fallbacks.
+A small, static personal web radio player for the music folders copied out of the game. Four themes that each rebuild the interface into a different application, weighted random station playback, configurable ad breaks, Media Session lock-screen controls, persistence, search, and deterministic artwork fallbacks.
 
 ## Add your music
 
@@ -50,28 +50,33 @@ Use HTTPS in production. iPhone lock-screen controls and the most reliable backg
 
 ### Themes
 
-Named for their palette rather than for any product they resemble.
+Four skins, and each one is a different application built out of the same markup — its own shell layout, its own front-page copy, its own motion. The palette is the last thing that differs, not the first.
 
-| Theme | Look |
+| Theme | The app it builds |
 | --- | --- |
-| Red | The default. Crimson accent, soft 12px radii. The only skin that follows your system light/dark setting. |
-| Green | Signal green, charcoal panels, tight radii, pill buttons that lift on hover. |
-| Ruby | Near-black surfaces, hot red accent, pill-shaped navigation. |
-| Orange | The one light theme — daylight chrome, orange accent, square corners. |
-| Cyan | Black with neon hairlines, 2px radii, uppercase letterspaced headings. |
-| Violet | Deep purple panels, 14px radii, cards that bounce on hover. |
-| AMOLED | True black, monochrome accent, hairline borders, grayscale artwork that colors in on hover, slower motion. |
-| Retro | LCD green on grey, zero radii, monospace, bevelled buttons. |
+| Red | The default. Frosted glass sidebar, a horizontally scrolling rail of large cover art, soft spring motion, and the only skin that follows your system light/dark setting. |
+| Green | A panelled desk: rounded black slabs with a gutter between them, a green-washed content panel, two-up shortcut tiles instead of a rail, numbered track lists, and a bar that spans the full width underneath. |
+| AMOLED | A printed index. Pure black, hairline rules, no artwork colour, stations laid out as numbered rows like a contents page with the cover shrunk to a thumbnail on the right. The slowest motion of the four. |
+| Rainbow | A living aurora. Drifting colour blobs behind frosted glass panes, every station tinted its own hue by its slot number, gradient headline type, and overshoot on every transition. |
 
-Every skin is only CSS custom properties in the `:root[data-theme="…"]` blocks at the top of `styles.css` — markup and layout are identical across all eight. Adding a ninth means copying a token block and appending an entry to `THEMES` in `app.js`.
+Palettes and layout knobs live in the `:root[data-theme="…"]` blocks at the top of `styles.css`; the structural work — what each theme turns a station card or a track row into — lives in the big per-theme blocks lower down. Adding a fifth means a token block, a personality block, and an entry in `THEMES` in `app.js` (which also carries that theme's hero copy).
 
-Each theme also reaches the expanded player: `--sheet-wash` sets how strongly the blurred artwork tints the sheet, and the station line plus the rule under the artwork take the accent.
+Each theme also owns its expanded player. `--sheet-in` / `--sheet-out` name the keyframes the sheet animates with, `--art-in` the artwork's entrance, and `--sheet-wash` how strongly the blurred cover tints the panel behind it. The shell behind the sheet reacts too, differently per theme.
 
 ### Playback switches
 
 - **Volume slider** — shows the volume row (quiet speaker, track, loud speaker) in both the now-playing bar and the full player. Turn it off to hide both. On devices that ignore web volume control the row is hidden rather than replaced with a notice.
 - **Enable volume control** — only appears on devices that ignore web volume control (iPhone/iPad). See the volume note below.
-- **Station idents** — mutes ad breaks and jingles without editing the manifest.
+
+### Ad breaks
+
+A whole settings group of its own, all of it stored in `localStorage` alongside the other preferences.
+
+- **Play ad breaks** — the master switch. Off mutes the whole system and dims the dials below it.
+- **Break volume** — 0–130% of the music volume. Breaks are ducked (or lifted) only while a break is playing; the main volume stays where you parked it.
+- **How often** — 0–300%, a multiplier on each station's own `adFrequency`. A station shipped at `0` stays music-only whatever this says, which is the promise printed on its card; give it a non-zero `adFrequency` in `music/manifest.json` if you want breaks there.
+- **Always break after** — force a break once this many songs have run, or `0` to never force one. Overrides `settings.forceAdAfterSongs` in the manifest.
+- **Break when tuning in** — whether picking a station can open mid-break, the way real radio does.
 
 ## Hiding a station
 

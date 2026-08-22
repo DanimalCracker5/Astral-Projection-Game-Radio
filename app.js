@@ -19,24 +19,56 @@
   const STORE_KEY = 'personal-radio-state-v1';
   const THEME_KEY = 'personal-radio-theme-v1';
   const PREFS_KEY = 'personal-radio-prefs-v1';
+  const RECENT_KEY = 'personal-radio-recent-v1';
+  const GHOST_ART = 'art/astral-icon.png';
+
+  /* Four skins, and each one is meant to read as a different application: its own shell
+   * layout, its own copy on the front page, its own motion. The tokens here only seed the
+   * settings preview — the real work happens in the per-theme blocks in styles.css. */
   const THEMES = [
-    { id: 'red', name: 'Red', hint: 'Frosted panels · soft corners', bg: '#000000', panel: '#1c1c1e', accent: '#fa243c', text: '#f5f5f7', radius: '7px' },
-    { id: 'green', name: 'Green', hint: 'Signal green · deep charcoal', bg: '#000000', panel: '#181818', accent: '#1db954', text: '#ffffff', radius: '4px' },
-    { id: 'ruby', name: 'Ruby', hint: 'Hot red · pill navigation', bg: '#030303', panel: '#212121', accent: '#ff0033', text: '#ffffff', radius: '8px' },
-    { id: 'orange', name: 'Orange', hint: 'Daylight chrome · square corners', bg: '#f2f2f2', panel: '#ffffff', accent: '#ff5500', text: '#333333', radius: '3px' },
-    { id: 'cyan', name: 'Cyan', hint: 'Hard edges · neon hairlines', bg: '#000000', panel: '#0a0a0a', accent: '#00ffff', text: '#ffffff', radius: '2px' },
-    { id: 'violet', name: 'Violet', hint: 'Rounded · purple bounce', bg: '#0f0d13', panel: '#191622', accent: '#a238ff', text: '#ffffff', radius: '12px' },
-    { id: 'amoled', name: 'AMOLED', hint: 'True black · minimal motion', bg: '#000000', panel: '#000000', accent: '#ffffff', text: '#ffffff', radius: '3px' },
-    { id: 'retro', name: 'Retro', hint: 'LCD green · zero corners', bg: '#1a1a1a', panel: '#2b2b2b', accent: '#00ff40', text: '#00ff40', radius: '0px' }
+    {
+      id: 'red', name: 'Red', hint: 'Frosted glass · cover-led rail · soft spring motion',
+      bg: '#000000', panel: '#1c1c1e', accent: '#fa243c', text: '#f5f5f7', radius: '10px',
+      hero: { label: 'YOUR SOUNDTRACK', title: 'Find your', em: 'frequency.', description: 'A private signal from somewhere just beyond the ordinary.' }
+    },
+    {
+      id: 'green', name: 'Green', hint: 'Panelled shell · shortcut tiles · numbered lists',
+      bg: '#000000', panel: '#121212', accent: '#1db954', text: '#ffffff', radius: '6px',
+      hero: { label: 'GOOD EVENING', title: 'Jump back', em: 'in.', description: 'Your stations, weighted and shuffled, waiting exactly where you left them.' }
+    },
+    {
+      id: 'amoled', name: 'AMOLED', hint: 'True black · typographic index · unhurried',
+      bg: '#000000', panel: '#000000', accent: '#ffffff', text: '#ffffff', radius: '0px',
+      hero: { label: 'INDEX', title: 'Every', em: 'signal.', description: 'Nothing but the list, the type, and the black behind it.' }
+    },
+    {
+      id: 'rainbow', name: 'Rainbow', hint: 'Living aurora · candy chips · bouncy everything',
+      bg: '#0b0714', panel: '#170f26', accent: '#ff3fb4', text: '#ffffff', radius: '20px',
+      hero: { label: 'TURN IT UP', title: 'Make some', em: 'noise.', description: 'Every station picks up its own colour. Choose one and let the room change.' }
+    }
   ];
+  const DEFAULT_PREFS = { ads: true, volume: true, forceVolume: false, adVolume: .85, adFrequency: 1, adEvery: 4, adOnTuneIn: true };
   const state = {
     manifest: null, stations: [], currentStation: null, currentItem: null,
     lastTrackKey: '', lastAdKey: '', songsSinceAd: 0, consecutiveFailures: 0,
     isPlaying: false, wantsPlayback: false, isRestored: false, volume: .7, timer: null, stalledTimer: null,
-    view: 'listen', artworkCache: new Map(), volumeSupported: true,
-    theme: 'red', prefs: { ads: true, volume: true, forceVolume: false }, toastTimer: null,
+    view: 'listen', artworkCache: new Map(), volumeSupported: true, recents: [],
+    theme: 'red', prefs: { ...DEFAULT_PREFS }, toastTimer: null, sheetTimer: null,
     audioCtx: null, gain: null
   };
+
+  /* One set of transport glyphs for every button the app draws. The play control keeps both
+   * shapes in the DOM and crossfades between them, which is why nothing here is text: a
+   * glyph inherits `color`, and a stray `color` rule was what made the icon vanish on the
+   * themes whose play button is filled with the text colour. */
+  const ICONS = {
+    play: '<svg class="pp-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.8 4.9v14.2L19 12z"/></svg>',
+    pause: '<svg class="pp-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.4 4.9h3.4v14.2H7.4zm5.8 0h3.4v14.2h-3.4z"/></svg>',
+    previous: '<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 5.4h2.3v13.2H6.6zm12 0v13.2l-9.1-6.6z"/></svg>',
+    next: '<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.4 5.4h-2.3v13.2h2.3zm-12 0v13.2l9.1-6.6z"/></svg>'
+  };
+  const playButtonHtml = (extraClass = '') => `<button class="play-button${extraClass}" data-action="toggle-play" aria-label="Play"><span class="pp">${ICONS.play}${ICONS.pause}</span></button>`;
+  const skipButtonHtml = (action, label) => `<button class="skip-button" data-action="${action}" aria-label="${label}">${ICONS[action === 'next' ? 'next' : 'previous']}</button>`;
 
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -84,7 +116,8 @@
     });
     const unique = new Map();
     clean.stations.forEach(station => station.tracks.forEach(track => { const key = track.src; if (!unique.has(key)) unique.set(key, { ...track, station }); }));
-    const all = { id: 'all', name: 'All', art: '', adFrequency: clean.stations.reduce((max, station) => Math.max(max, station.adFrequency), 0), adSets: [...new Set(clean.stations.flatMap(station => station.adSets))], tracks: [...unique.values()] };
+    /* "All" leads every list: it is the station you want when you do not want to choose. */
+    const all = { id: 'all', name: 'All', art: GHOST_ART, adFrequency: clean.stations.reduce((max, station) => Math.max(max, station.adFrequency), 0), adSets: [...new Set(clean.stations.flatMap(station => station.adSets))], tracks: [...unique.values()] };
     state.manifest = clean; state.stations = [all, ...clean.stations];
   }
 
@@ -112,14 +145,37 @@
   }
 
   function chooseAd(station) { const options = getAdOptions(station); const filtered = options.filter(ad => options.length === 1 || ad.src !== state.lastAdKey); return randomWeighted(filtered.length ? filtered : options, ad => ad.weight); }
-  function shouldPlayAd(station) { if (!state.prefs.ads || !station || station.adFrequency <= 0) return false; const forced = Number(state.manifest.settings.forceAdAfterSongs) > 0 && state.songsSinceAd >= Number(state.manifest.settings.forceAdAfterSongs); return forced || Math.random() < station.adFrequency; }
 
-  function displayItem(item) { return item?.isAd ? { title: item.title, artist: 'Station ident', album: item.setName || 'Ad break', art: item.art || placeholderArt(item.title) } : { title: item?.title || 'Ready to tune in', artist: item?.artist || 'Personal Radio', album: item?.station?.name || 'Radio', art: item ? itemArt(item) : placeholderArt('Radio') }; }
+  /* --- Ad breaks ----------------------------------------------------------- */
+  /* A station that ships with adFrequency 0 stays music-only whatever the sliders say —
+   * that promise is printed on its card. The preferences scale what the station allows. */
+  function stationAdChance(station) {
+    if (!station || station.adFrequency <= 0) return 0;
+    return clamp(station.adFrequency * Number(state.prefs.adFrequency ?? 1), 0, 1);
+  }
+  function shouldPlayAd(station) {
+    if (!state.prefs.ads || stationAdChance(station) <= 0) return false;
+    const every = Math.round(Number(state.prefs.adEvery ?? 0));
+    if (every > 0 && state.songsSinceAd >= every) return true;
+    return Math.random() < stationAdChance(station);
+  }
+  function adFrequencyLabel(multiplier) {
+    if (multiplier <= 0) return 'Never';
+    if (multiplier < .5) return 'Rare';
+    if (multiplier < .9) return 'Sparse';
+    if (multiplier < 1.2) return 'Normal';
+    if (multiplier < 1.8) return 'Chatty';
+    if (multiplier < 2.5) return 'Often';
+    return 'Wall to wall';
+  }
+
+  function displayItem(item) { return item?.isAd ? { title: item.title, artist: 'Ad break', album: item.setName || 'Ad break', art: item.art || placeholderArt(item.title) } : { title: item?.title || 'Ready to tune in', artist: item?.artist || 'Personal Radio', album: item?.station?.name || 'Radio', art: item ? itemArt(item) : placeholderArt('Radio') }; }
 
   function setMediaSession(item) {
     if (!('mediaSession' in navigator) || !item) return;
     const display = displayItem(item); const art = absoluteUrl(display.art);
-    try { navigator.mediaSession.metadata = new MediaMetadata({ title: display.title, artist: display.artist, album: display.album, artwork: [96, 192, 256, 512].map(size => ({ src: art, sizes: `${size}x${size}`, type: display.art.endsWith('.jpg') || display.art.endsWith('.jpeg') ? 'image/jpeg' : 'image/png' })) }); } catch {}
+    const type = /\.jpe?g$/i.test(display.art) ? 'image/jpeg' : 'image/png';
+    try { navigator.mediaSession.metadata = new MediaMetadata({ title: display.title, artist: display.artist, album: display.album, artwork: [96, 192, 256, 512].map(size => ({ src: art, sizes: `${size}x${size}`, type })) }); } catch {}
   }
 
   function updatePositionState() {
@@ -128,7 +184,11 @@
   }
 
   function setPlaybackState(isPlaying) { state.isPlaying = isPlaying; if (isPlaying) state.wantsPlayback = true; if ('mediaSession' in navigator) navigator.mediaSession.playbackState = isPlaying ? 'playing' : 'paused'; updatePlayButtons(); updateStatus(); }
-  function updatePlayButtons() { $$('[data-action="toggle-play"]').forEach(button => { button.textContent = state.isPlaying ? '❚❚' : '▶'; button.setAttribute('aria-label', state.isPlaying ? 'Pause' : 'Play'); }); }
+  function updatePlayButtons() {
+    document.body.classList.toggle('is-playing', state.isPlaying);
+    $$('[data-action="toggle-play"]').forEach(button => { button.classList.toggle('is-playing', state.isPlaying); button.setAttribute('aria-label', state.isPlaying ? 'Pause' : 'Play'); });
+    $('.sheet-panel')?.classList.toggle('is-playing', state.isPlaying);
+  }
   function formatTime(seconds) { if (!Number.isFinite(seconds) || seconds < 0) return '0:00'; const total = Math.floor(seconds); return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`; }
 
   function saveState() {
@@ -141,9 +201,31 @@
     const station = state.stations.find(item => stationId(item) === saved?.station) || state.stations[0];
     const track = station?.tracks.find(item => item.src === saved?.src && item.title === saved?.title);
     state.volume = Number.isFinite(saved?.volume) ? clamp(saved.volume, 0, 1) : Number(state.manifest.settings.defaultVolume);
-    audio.volume = state.volume;
+    pushVolume();
     if (track) { stageTrack(station, track, { position: Math.max(0, Number(saved.position) || 0), autoplay: false, announce: false }); state.isRestored = true; }
     else { stageTrack(station, chooseTrack(station, true), { position: 0, autoplay: false, announce: false }); }
+  }
+
+  /* --- Recently played ----------------------------------------------------- */
+  function loadRecents() { try { const saved = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); state.recents = Array.isArray(saved) ? saved : []; } catch { state.recents = []; } }
+  function rememberTrack(station, item) {
+    if (!station || !item || item.isAd) return;
+    const entry = { src: item.src, title: item.title, station: stationId(station) };
+    state.recents = [entry, ...state.recents.filter(saved => saved.src !== entry.src)].slice(0, 12);
+    try { localStorage.setItem(RECENT_KEY, JSON.stringify(state.recents)); } catch {}
+  }
+  /* Falls back to a slice of the library the first time you open the app, so the shelf is
+   * never an empty box. */
+  function recentPairs() {
+    const found = state.recents.map(entry => {
+      const station = state.stations.find(item => stationId(item) === entry.station) || state.stations[0];
+      const track = station?.tracks.find(item => item.src === entry.src);
+      return track ? { track, station } : null;
+    }).filter(Boolean);
+    if (found.length >= 4) return found.slice(0, 6);
+    const seeded = state.stations.filter(station => station.id !== 'all').flatMap(station => station.tracks.slice(0, 2).map(track => ({ track, station })));
+    const seen = new Set(found.map(pair => pair.track.src));
+    return [...found, ...seeded.filter(pair => !seen.has(pair.track.src))].slice(0, 6);
   }
 
   function preloadNext() { if (!state.currentStation) return; const next = chooseTrack(state.currentStation); if (next?.src) { preloader.src = next.src; preloader.load(); } }
@@ -152,8 +234,9 @@
     if (!station || !item) return;
     saveState();
     state.currentStation = station; state.currentItem = { ...item, station, isAd: Boolean(item.isAd) }; state.lastTrackKey = state.currentItem.isAd ? state.lastTrackKey : trackKey(state.currentItem);
+    rememberTrack(station, state.currentItem);
     if (options.position) { const setPosition = () => { if (Number.isFinite(audio.duration)) audio.currentTime = clamp(options.position, 0, audio.duration); renderProgress(); }; audio.addEventListener('loadedmetadata', setPosition, { once: true }); }
-    audio.src = state.currentItem.src; audio.load(); setMediaSession(state.currentItem); renderAll(); preloadNext();
+    audio.src = state.currentItem.src; audio.load(); pushVolume(); setMediaSession(state.currentItem); renderAll(); preloadNext();
     if (options.announce !== false) announce(`${state.currentItem.isAd ? 'Ad' : 'Now playing'} ${state.currentItem.title} on ${station.name}`);
     if (options.autoplay) play(); else setPlaybackState(false);
   }
@@ -189,8 +272,11 @@
 
   function tuneStation(station, { tuneIn = true } = {}) {
     if (!station) return;
-    const next = chooseTrack(station, true); state.songsSinceAd = state.songsSinceAd;
-    if (tuneIn && state.prefs.ads && station.adFrequency > 0 && Number(state.manifest.settings.tuneInAdChance) > 0 && Math.random() < Number(state.manifest.settings.tuneInAdChance)) { const ad = chooseAd(station); if (ad) { state.lastAdKey = ad.src; stageTrack(station, { ...ad, isAd: true }, { autoplay: state.isPlaying, announce: true }); return; } }
+    const next = chooseTrack(station, true);
+    const openWithAd = tuneIn && state.prefs.ads && state.prefs.adOnTuneIn !== false && stationAdChance(station) > 0
+      && Number(state.manifest.settings.tuneInAdChance) > 0
+      && Math.random() < clamp(Number(state.manifest.settings.tuneInAdChance) * Number(state.prefs.adFrequency ?? 1), 0, 1);
+    if (openWithAd) { const ad = chooseAd(station); if (ad) { state.lastAdKey = ad.src; stageTrack(station, { ...ad, isAd: true }, { autoplay: state.isPlaying, announce: true }); return; } }
     stageTrack(station, next, { autoplay: state.isPlaying, announce: true });
   }
 
@@ -199,29 +285,75 @@
     $('#view-kicker').textContent = kicker; $('#view-title').textContent = title;
     $$('[data-view-panel]').forEach(panel => { const visible = panel.dataset.viewPanel === view; panel.hidden = !visible; panel.classList.toggle('is-visible', visible); });
     $$('[data-view]').forEach(button => { const active = button.dataset.view === view; button.classList.toggle('is-active', active); if (button.closest('nav')) { if (active) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current'); } });
+    document.body.dataset.view = view;
     if (view === 'search') $('#search-input').focus({ preventScroll: true });
   }
 
   function renderArt(element, src) { if (element) element.style.backgroundImage = `url("${absoluteUrl(src)}")`; }
-  function renderStationCard(station, large = false) { const art = stationArt(station); const card = document.createElement('button'); card.className = `station-card${large ? ' large' : ''}${state.currentStation?.id === station.id ? ' is-playing' : ''}`; card.style.setProperty('--station-gradient', `url("${absoluteUrl(art)}")`); card.innerHTML = `<span class="station-art" style="background-image:url(&quot;${absoluteUrl(art)}&quot;)"></span><span class="card-play">▶</span><h4>${escapeHtml(station.name)}</h4><p>${station.tracks.length} ${station.tracks.length === 1 ? 'track' : 'tracks'} · ${station.adFrequency ? 'with station idents' : 'music only'}</p>`; card.addEventListener('click', () => { tuneStation(station); if (window.innerWidth < 650) openPlayer(); }); return card; }
-  function renderTrackRow(track, station, includeStation = true) { const row = document.createElement('button'); const isCurrent = state.currentItem && !state.currentItem.isAd && trackKey(state.currentItem) === trackKey(track); row.className = `track-row${isCurrent ? ' is-current' : ''}`; row.innerHTML = `<span class="track-thumb"></span><span class="track-info"><span class="track-title">${escapeHtml(track.title)}</span><span class="track-subtitle">${escapeHtml(track.artist || 'Unknown Artist')}</span></span>${includeStation ? `<span class="track-station">${escapeHtml(station.name)}</span>` : ''}<span class="track-time">${isCurrent && state.isPlaying ? 'ON AIR' : '•••'}</span><span class="playing-bars" aria-hidden="true"><i></i><i></i><i></i></span>`; renderArt($('.track-thumb', row), track.art || stationArt(station)); row.addEventListener('click', () => { stageTrack(station, track, { autoplay: true, position: 0 }); }); return row; }
+
+  /* `--i` gives every card a stable slot number. Rainbow rotates its hue by it and AMOLED
+   * prints it as an index, which is most of why those two stop looking like the same app. */
+  function renderStationCard(station, large = false, index = 0) {
+    const art = stationArt(station);
+    const isAll = station.id === 'all';
+    const card = document.createElement('button');
+    card.className = `station-card${large ? ' large' : ''}${state.currentStation?.id === station.id ? ' is-playing' : ''}${isAll ? ' is-all' : ''}`;
+    card.style.setProperty('--station-gradient', `url("${absoluteUrl(art)}")`);
+    card.style.setProperty('--i', index);
+    const detail = isAll
+      ? `Every station · ${station.tracks.length} tracks`
+      : `${station.tracks.length} ${station.tracks.length === 1 ? 'track' : 'tracks'} · ${station.adFrequency ? 'with ad breaks' : 'music only'}`;
+    card.innerHTML = `<span class="station-art" style="background-image:url(&quot;${absoluteUrl(art)}&quot;)"></span><span class="card-index" aria-hidden="true">${String(index + 1).padStart(2, '0')}</span><span class="card-play" aria-hidden="true">${ICONS.play}</span><h4>${escapeHtml(station.name)}</h4><p>${escapeHtml(detail)}</p>`;
+    card.addEventListener('click', () => { tuneStation(station); if (window.innerWidth < 650) openPlayer(); });
+    return card;
+  }
+
+  function renderTrackRow(track, station, includeStation = true, index = 0) {
+    const row = document.createElement('button');
+    const isCurrent = state.currentItem && !state.currentItem.isAd && trackKey(state.currentItem) === trackKey(track);
+    row.className = `track-row${isCurrent ? ' is-current' : ''}`;
+    row.style.setProperty('--i', index);
+    row.innerHTML = `<span class="track-thumb"></span><span class="track-info"><span class="track-title">${escapeHtml(track.title)}</span><span class="track-subtitle">${escapeHtml(track.artist || 'Unknown Artist')}</span></span>${includeStation ? `<span class="track-station">${escapeHtml(station.name)}</span>` : ''}<span class="track-time">${isCurrent && state.isPlaying ? 'ON AIR' : '•••'}</span><span class="playing-bars" aria-hidden="true"><i></i><i></i><i></i></span>`;
+    renderArt($('.track-thumb', row), track.art || stationArt(station));
+    row.addEventListener('click', () => { stageTrack(station, track, { autoplay: true, position: 0 }); });
+    return row;
+  }
+
   function renderAll() {
     if (!state.currentStation) return;
     const art = itemArt(state.currentItem); const display = displayItem(state.currentItem);
-    $('#sidebar-station').textContent = state.currentStation.name; $('#sidebar-status').textContent = state.currentItem?.isAd ? 'Station ident' : (state.isPlaying ? 'Playing now' : 'Paused');
-    $('#sheet-station').textContent = state.currentStation.name.toUpperCase(); $('#sheet-title').textContent = display.title; $('#sheet-artist').textContent = display.artist; $('#sheet-ad-label').textContent = state.currentItem?.isAd ? 'AD · Scrubbing disabled' : '';
-    renderArt($('#sheet-art'), art); $('.sheet-panel').style.setProperty('--sheet-art', `url("${absoluteUrl(art)}")`); $('.sheet-panel').classList.toggle('is-playing', state.isPlaying); renderProgress(); updatePlayButtons();
-    const bar = $('#now-playing-bar'); bar.innerHTML = `<div class="bar-inner"><div class="bar-track"><span class="bar-art"></span><span class="bar-copy"><strong>${escapeHtml(display.title)}</strong><span>${escapeHtml(display.artist)}${state.currentItem?.isAd ? ' · AD' : ''}</span></span></div><div class="bar-controls"><div class="transport"><button data-action="previous" aria-label="Previous track">◀◀</button><button class="play-button" data-action="toggle-play" aria-label="Play">▶</button><button data-action="next" aria-label="Next track">▶▶</button></div><div class="scrub-area"><input class="scrubber bar-scrubber" type="range" min="0" max="100" value="0" step=".1" aria-label="Seek through track"><div class="time-row"><span class="bar-elapsed">0:00</span><span class="bar-remaining">-0:00</span></div></div></div><div class="bar-volume"><span class="volume-icon min" aria-hidden="true">🔈</span><input class="volume-slider" type="range" min="0" max="1" step=".01" value="${state.volume}" aria-label="Volume"><span class="volume-icon max" aria-hidden="true">🔊</span></div><button class="bar-open" data-action="open-player" aria-label="Open now playing"></button></div>`;
-    renderArt($('.bar-art', bar), art); bindDynamicActions(bar); bindScrubbers(bar); updateVolumeVisibility();
-    const recent = state.stations.filter(station => station.id !== 'all').flatMap(station => station.tracks.slice(0, 2).map(track => ({ track, station }))).slice(0, 5); const listenTracks = $('#listen-tracks'); listenTracks.innerHTML = ''; recent.forEach(({ track, station }) => listenTracks.append(renderTrackRow(track, station)));
-    const listenStations = $('#listen-stations'); listenStations.innerHTML = ''; state.stations.filter(station => station.id !== 'all').forEach(station => listenStations.append(renderStationCard(station)));
-    const grid = $('#station-grid'); grid.innerHTML = ''; state.stations.forEach(station => grid.append(renderStationCard(station, true)));
+    $('#sidebar-station').textContent = state.currentStation.name;
+    $('#sheet-station').textContent = state.currentStation.name.toUpperCase(); $('#sheet-title').textContent = display.title; $('#sheet-artist').textContent = display.artist; $('#sheet-ad-label').textContent = state.currentItem?.isAd ? 'AD BREAK · Scrubbing disabled' : '';
+    renderArt($('#sheet-art'), art); $('.sheet-panel').style.setProperty('--sheet-art', `url("${absoluteUrl(art)}")`);
+    document.body.classList.toggle('playing-ad', Boolean(state.currentItem?.isAd));
+    renderProgress(); updatePlayButtons(); updateStatus();
+
+    const bar = $('#now-playing-bar');
+    bar.innerHTML = `<div class="bar-inner"><div class="bar-track"><span class="bar-art"></span><span class="bar-copy"><strong>${escapeHtml(display.title)}</strong><span>${escapeHtml(display.artist)}${state.currentItem?.isAd ? ' · AD' : ''}</span></span></div><div class="bar-controls"><div class="transport">${skipButtonHtml('previous', 'Previous track')}${playButtonHtml()}${skipButtonHtml('next', 'Next track')}</div><div class="scrub-area"><input class="scrubber bar-scrubber" type="range" min="0" max="100" value="0" step=".1" aria-label="Seek through track"><div class="time-row"><span class="bar-elapsed">0:00</span><span class="bar-remaining">-0:00</span></div></div></div><div class="bar-volume"><span class="volume-icon min" aria-hidden="true">🔈</span><input class="volume-slider" type="range" min="0" max="1" step=".01" value="${state.volume}" aria-label="Volume"><span class="volume-icon max" aria-hidden="true">🔊</span></div><button class="bar-open" data-action="open-player" aria-label="Open now playing"></button></div>`;
+    // The bar is rebuilt from scratch here, so its fresh scrubber is painted (and disabled
+    // for an ad) only once it exists.
+    renderArt($('.bar-art', bar), art); bindDynamicActions(bar); bindScrubbers(bar); updateVolumeVisibility(); updatePlayButtons(); renderProgress();
+
+    const listenTracks = $('#listen-tracks'); listenTracks.innerHTML = '';
+    recentPairs().forEach(({ track, station }, index) => listenTracks.append(renderTrackRow(track, station, true, index)));
+    const listenStations = $('#listen-stations'); listenStations.innerHTML = '';
+    state.stations.forEach((station, index) => listenStations.append(renderStationCard(station, false, index)));
+    const grid = $('#station-grid'); grid.innerHTML = '';
+    state.stations.forEach((station, index) => grid.append(renderStationCard(station, true, index)));
+
     $('#library-count').textContent = `${state.stations.filter(station => station.id !== 'all').reduce((count, station) => count + station.tracks.length, 0)} tracks`;
-    const groups = $('#library-groups'); groups.innerHTML = ''; state.stations.filter(station => station.id !== 'all').forEach(station => { const group = document.createElement('div'); group.className = 'library-group'; group.innerHTML = `<h3>${escapeHtml(station.name)}</h3>`; const list = document.createElement('div'); list.className = 'track-list'; station.tracks.forEach(track => list.append(renderTrackRow(track, station))); group.append(list); groups.append(group); });
+    const groups = $('#library-groups'); groups.innerHTML = '';
+    state.stations.filter(station => station.id !== 'all').forEach(station => {
+      const group = document.createElement('div'); group.className = 'library-group';
+      group.innerHTML = `<h3>${escapeHtml(station.name)}</h3>`;
+      const list = document.createElement('div'); list.className = 'track-list';
+      station.tracks.forEach((track, index) => list.append(renderTrackRow(track, station, true, index)));
+      group.append(list); groups.append(group);
+    });
     renderSearch($('#search-input')?.value || '');
   }
 
-  function renderProgress() { const duration = Number.isFinite(audio.duration) ? audio.duration : 0; const position = Number.isFinite(audio.currentTime) ? audio.currentTime : 0; const percent = duration ? (position / duration) * 100 : 0; $$('.scrubber').forEach(input => { input.value = state.currentItem?.isAd ? 0 : percent; input.disabled = Boolean(state.currentItem?.isAd); }); $('#sheet-elapsed').textContent = formatTime(position); $('#sheet-remaining').textContent = `-${formatTime(Math.max(0, duration - position))}`; $$('.bar-elapsed').forEach(node => { node.textContent = formatTime(position); }); $$('.bar-remaining').forEach(node => { node.textContent = `-${formatTime(Math.max(0, duration - position))}`; }); updatePositionState(); }
+  function renderProgress() { const duration = Number.isFinite(audio.duration) ? audio.duration : 0; const position = Number.isFinite(audio.currentTime) ? audio.currentTime : 0; const percent = duration ? (position / duration) * 100 : 0; $$('.scrubber').forEach(input => { input.value = state.currentItem?.isAd ? 0 : percent; input.disabled = Boolean(state.currentItem?.isAd); input.style.setProperty('--progress', `${state.currentItem?.isAd ? 0 : percent}%`); }); $('#sheet-elapsed').textContent = formatTime(position); $('#sheet-remaining').textContent = `-${formatTime(Math.max(0, duration - position))}`; $$('.bar-elapsed').forEach(node => { node.textContent = formatTime(position); }); $$('.bar-remaining').forEach(node => { node.textContent = `-${formatTime(Math.max(0, duration - position))}`; }); updatePositionState(); }
   /* Every bind runs against freshly rendered markup as well as the static shell, so each
    * element is tagged once to keep repeated renders from stacking duplicate listeners. */
   function bindOnce(element, run) { if (!element || element.dataset.bound) return; element.dataset.bound = '1'; run(); }
@@ -229,14 +361,17 @@
   function bindDynamicActions(root = document) { $$('[data-action]', root).forEach(button => bindOnce(button, () => { button.addEventListener('click', event => { event.stopPropagation(); const action = button.dataset.action; if (action === 'toggle-play') togglePlay(); if (action === 'next') nextTrack(); if (action === 'previous') previousTrack(); if (action === 'open-player') openPlayer(); if (action === 'close-player') closePlayer(); if (action === 'next-station') { const index = state.stations.findIndex(station => station.id === state.currentStation.id); tuneStation(state.stations[(index + 1) % state.stations.length]); } }); })); bindVolumeSliders(root); }
 
   /* --- Volume -------------------------------------------------------------- */
+  /* Ad breaks ride on their own multiplier, so the settings slider ducks (or lifts) a break
+   * without touching where the user parked the main volume. */
+  function outputVolume() { const duck = state.currentItem?.isAd ? Math.max(0, Number(state.prefs.adVolume ?? 1)) : 1; return state.volume * duck; }
+  function pushVolume() { audio.volume = clamp(outputVolume(), 0, 1); if (state.gain) state.gain.gain.value = clamp(outputVolume(), 0, 2); }
   function applyVolume(value, { save = true } = {}) {
     state.volume = clamp(Number(value) || 0, 0, 1);
-    audio.volume = state.volume;
-    if (state.gain) state.gain.gain.value = state.volume;
-    $$('.volume-slider').forEach(input => { if (Number(input.value) !== state.volume) input.value = state.volume; });
+    pushVolume();
+    $$('.volume-slider').forEach(input => { if (Number(input.value) !== state.volume) input.value = state.volume; input.style.setProperty('--progress', `${state.volume * 100}%`); });
     if (save) saveState();
   }
-  function bindVolumeSliders(root = document) { $$('.volume-slider', root).forEach(input => bindOnce(input, () => { input.value = state.volume; input.addEventListener('input', () => applyVolume(input.value)); })); }
+  function bindVolumeSliders(root = document) { $$('.volume-slider', root).forEach(input => bindOnce(input, () => { input.value = state.volume; input.style.setProperty('--progress', `${state.volume * 100}%`); input.addEventListener('input', () => applyVolume(input.value)); })); }
   /* When the platform ignores audio.volume the row is hidden outright rather than replaced
    * with a notice — the explanation lives in Settings, not stuck under the transport. */
   function updateVolumeVisibility() {
@@ -258,17 +393,18 @@
       state.audioCtx = new Ctx();
       const source = state.audioCtx.createMediaElementSource(audio);
       state.gain = state.audioCtx.createGain();
-      state.gain.gain.value = state.volume;
+      state.gain.gain.value = clamp(outputVolume(), 0, 2);
       source.connect(state.gain).connect(state.audioCtx.destination);
       state.audioCtx.resume?.();
       document.addEventListener('visibilitychange', () => { if (!document.hidden) state.audioCtx?.resume?.(); });
       return true;
     } catch (error) { console.warn('Web Audio volume unavailable:', error); state.audioCtx = null; state.gain = null; return false; }
   }
-  function renderSearch(query) { const results = $('#search-results'); if (!results) return; const term = query.toLowerCase().trim(); if (!term) { results.innerHTML = '<div class="empty-state">Search your radio library.</div>'; return; } const matches = []; state.stations.filter(station => station.id !== 'all').forEach(station => station.tracks.forEach(track => { if (`${track.title} ${track.artist} ${station.name}`.toLowerCase().includes(term)) matches.push({ track, station }); })); results.innerHTML = ''; if (!matches.length) { results.innerHTML = '<div class="empty-state">No signal found.</div>'; return; } matches.forEach(({ track, station }) => results.append(renderTrackRow(track, station))); }
+
+  function renderSearch(query) { const results = $('#search-results'); if (!results) return; const term = query.toLowerCase().trim(); if (!term) { results.innerHTML = '<div class="empty-state">Search your radio library.</div>'; return; } const matches = []; state.stations.filter(station => station.id !== 'all').forEach(station => station.tracks.forEach(track => { if (`${track.title} ${track.artist} ${station.name}`.toLowerCase().includes(term)) matches.push({ track, station }); })); results.innerHTML = ''; if (!matches.length) { results.innerHTML = '<div class="empty-state">No signal found.</div>'; return; } matches.forEach(({ track, station }, index) => results.append(renderTrackRow(track, station, true, index))); }
   function escapeHtml(value) { return String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#039;' }[char])); }
   function announce(message) { const live = $('#live-region'); live.textContent = ''; window.setTimeout(() => { live.textContent = message; }, 20); }
-  function updateStatus() { $('#sidebar-status').textContent = state.currentItem?.isAd ? 'Station ident' : (state.isPlaying ? 'Playing now' : 'Paused'); }
+  function updateStatus() { $('#sidebar-status').textContent = state.currentItem?.isAd ? 'Ad break' : (state.isPlaying ? 'Playing now' : 'Paused'); }
   function showToast(message, isError = false) {
     const toast = $('#toast'); if (!toast) return;
     window.clearTimeout(state.toastTimer);
@@ -281,15 +417,37 @@
   }
   function clearToast() { const toast = $('#toast'); if (!toast || toast.hidden) return; window.clearTimeout(state.toastTimer); toast.classList.remove('is-visible'); state.toastTimer = window.setTimeout(() => { toast.hidden = true; }, 320); }
   function showError(message) { $('#sidebar-status').textContent = message; showToast(message, true); announce(message); }
-  function openPlayer() { $('#player-sheet').classList.add('is-open'); $('#player-sheet').setAttribute('aria-hidden', 'false'); }
-  function closePlayer() { $('#player-sheet').classList.remove('is-open'); $('#player-sheet').setAttribute('aria-hidden', 'true'); }
+
+  /* --- The expanded player ------------------------------------------------- */
+  /* The sheet is never display:none while it is on screen, so both the entrance and the
+   * exit get to run. `is-closing` keeps it painted for the length of the exit animation and
+   * the body class lets the shell behind it react (each theme reacts differently). */
+  function openPlayer() {
+    const sheet = $('#player-sheet');
+    window.clearTimeout(state.sheetTimer);
+    sheet.classList.remove('is-closing');
+    sheet.classList.add('is-open');
+    sheet.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('sheet-open');
+  }
+  function closePlayer() {
+    const sheet = $('#player-sheet');
+    if (!sheet.classList.contains('is-open')) return;
+    window.clearTimeout(state.sheetTimer);
+    sheet.classList.remove('is-open');
+    sheet.classList.add('is-closing');
+    sheet.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('sheet-open');
+    state.sheetTimer = window.setTimeout(() => sheet.classList.remove('is-closing'), 560);
+  }
+
   /* --- Themes and preferences --------------------------------------------- */
   function loadPrefs() {
     let theme = 'red';
     try { theme = localStorage.getItem(THEME_KEY) || 'red'; } catch {}
-    // An unrecognised id (including any saved before the themes were renamed) falls back.
+    // An unrecognised id (including any saved before the themes were retired) falls back.
     state.theme = THEMES.some(item => item.id === theme) ? theme : 'red';
-    try { const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || 'null'); if (saved && typeof saved === 'object') state.prefs = { ...state.prefs, ...saved }; } catch {}
+    try { const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || 'null'); if (saved && typeof saved === 'object') state.prefs = { ...DEFAULT_PREFS, ...saved }; } catch {}
   }
   function savePrefs() { try { localStorage.setItem(PREFS_KEY, JSON.stringify(state.prefs)); } catch {} }
   function applyTheme(id, { notify = false } = {}) {
@@ -298,6 +456,12 @@
     document.documentElement.dataset.theme = theme.id;
     $('meta[name="theme-color"]')?.setAttribute('content', theme.bg);
     try { localStorage.setItem(THEME_KEY, theme.id); } catch {}
+    if ($('#hero-label')) {
+      $('#hero-label').textContent = theme.hero.label;
+      $('#hero-title').textContent = theme.hero.title;
+      $('#hero-em').textContent = theme.hero.em;
+      $('#hero-description').textContent = theme.hero.description;
+    }
     renderThemeOptions();
     if (notify) { showToast(`${theme.name} theme applied`); announce(`${theme.name} theme applied`); }
   }
@@ -309,6 +473,7 @@
       const option = document.createElement('button');
       option.type = 'button';
       option.className = `theme-option${selected ? ' is-selected' : ''}`;
+      option.dataset.preview = theme.id;
       option.setAttribute('role', 'radio');
       option.setAttribute('aria-checked', String(selected));
       option.style.cssText = `--o-bg:${theme.bg};--o-panel:${theme.panel};--o-accent:${theme.accent};--o-text:${theme.text};--o-radius:${theme.radius}`;
@@ -317,11 +482,38 @@
       container.append(option);
     });
   }
+
   function setupSettings() {
-    const ads = $('#setting-ads');
-    if (ads) { ads.checked = state.prefs.ads !== false; ads.addEventListener('change', () => { state.prefs.ads = ads.checked; savePrefs(); showToast(ads.checked ? 'Station idents on' : 'Station idents off'); }); }
-    const volume = $('#setting-volume');
-    if (volume) { volume.checked = state.prefs.volume !== false; volume.addEventListener('change', () => { state.prefs.volume = volume.checked; savePrefs(); updateVolumeVisibility(); showToast(volume.checked ? 'Volume slider shown' : 'Volume slider hidden'); }); }
+    const bindToggle = (id, key, onLabel, offLabel, after) => {
+      const input = $(id); if (!input) return;
+      input.checked = state.prefs[key] !== false;
+      input.addEventListener('change', () => { state.prefs[key] = input.checked; savePrefs(); after?.(); showToast(input.checked ? onLabel : offLabel); });
+    };
+    bindToggle('#setting-volume', 'volume', 'Volume slider shown', 'Volume slider hidden', updateVolumeVisibility);
+    bindToggle('#setting-ads', 'ads', 'Ad breaks on', 'Ad breaks off', updateAdControls);
+    bindToggle('#setting-ad-tunein', 'adOnTuneIn', 'Stations can open mid-break', 'Stations always open on a song');
+
+    const bindSlider = (id, outId, key, { toPref, toInput, format }) => {
+      const input = $(id); const output = $(outId); if (!input) return;
+      const paint = () => { const value = Number(input.value); if (output) output.textContent = format(value); input.style.setProperty('--progress', `${((value - Number(input.min)) / (Number(input.max) - Number(input.min))) * 100}%`); };
+      input.value = toInput(state.prefs[key]);
+      paint();
+      input.addEventListener('input', () => { state.prefs[key] = toPref(Number(input.value)); paint(); pushVolume(); });
+      input.addEventListener('change', savePrefs);
+    };
+    bindSlider('#setting-ad-volume', '#out-ad-volume', 'adVolume', {
+      toPref: value => value / 100, toInput: pref => Math.round(Number(pref ?? .85) * 100),
+      format: value => value === 0 ? 'Silent' : `${value}%`
+    });
+    bindSlider('#setting-ad-frequency', '#out-ad-frequency', 'adFrequency', {
+      toPref: value => value / 100, toInput: pref => Math.round(Number(pref ?? 1) * 100),
+      format: value => `${adFrequencyLabel(value / 100)} · ${value}%`
+    });
+    bindSlider('#setting-ad-every', '#out-ad-every', 'adEvery', {
+      toPref: value => value, toInput: pref => Math.round(Number(pref ?? 4)),
+      format: value => value === 0 ? 'Never forced' : `${value} song${value === 1 ? '' : 's'}`
+    });
+
     const force = $('#setting-force-volume');
     if (force) {
       force.checked = Boolean(state.prefs.forceVolume);
@@ -331,7 +523,17 @@
         else { force.checked = false; showToast('Web Audio is unavailable in this browser.', true); }
       });
     }
+    updateAdControls();
     renderThemeOptions();
+  }
+  /* The dials below the master switch dim rather than disappear, so it stays obvious that
+   * the settings are still there and simply not in play. */
+  function updateAdControls() {
+    const enabled = state.prefs.ads !== false;
+    $$('[data-ad-control]').forEach(row => {
+      row.classList.toggle('is-disabled', !enabled);
+      $$('input', row).forEach(input => { input.disabled = !enabled; });
+    });
   }
 
   function setupMediaSession() {
@@ -343,8 +545,8 @@
   function setupAudio() {
     audio.addEventListener('play', () => setPlaybackState(true)); audio.addEventListener('pause', () => setPlaybackState(false)); audio.addEventListener('timeupdate', () => { renderProgress(); if (state.isPlaying) saveStateIfDue(); }); audio.addEventListener('durationchange', renderProgress); audio.addEventListener('loadedmetadata', renderProgress); audio.addEventListener('ended', stageAdOrSongAfterEnd); audio.addEventListener('loadeddata', () => { state.consecutiveFailures = 0; clearTimeout(state.stalledTimer); }); audio.addEventListener('error', () => handlePlaybackFailure('Could not load this file')); audio.addEventListener('stalled', () => { clearTimeout(state.stalledTimer); state.stalledTimer = window.setTimeout(() => { if (audio.readyState < 3) handlePlaybackFailure('Playback stalled'); }, 1800); });
     state.timer = window.setInterval(() => { if (state.isPlaying) { saveState(); updatePositionState(); } }, 5000);
-    audio.volume = state.volume;
-    window.setTimeout(() => { const uaSuggestsIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); state.volumeSupported = !uaSuggestsIOS && Math.abs(audio.volume - state.volume) < .1; updateVolumeVisibility(); }, 0);
+    pushVolume();
+    window.setTimeout(() => { const uaSuggestsIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); state.volumeSupported = !uaSuggestsIOS && Math.abs(audio.volume - clamp(outputVolume(), 0, 1)) < .1; updateVolumeVisibility(); }, 0);
   }
   let lastSavedAt = 0; function saveStateIfDue() { const now = Date.now(); if (now - lastSavedAt > 4800) { saveState(); lastSavedAt = now; } }
   function handlePlaybackFailure(reason) {
@@ -362,11 +564,27 @@
     bindDynamicActions(); bindScrubbers(); $('#search-input').addEventListener('input', event => renderSearch(event.target.value));
     document.addEventListener('keydown', event => { if (event.key === 'Escape') { closePlayer(); return; } if (event.target.matches('input')) return; if (event.code === 'Space') { event.preventDefault(); togglePlay(); } if (event.key === 'ArrowRight' && event.shiftKey) nextTrack(); else if (event.key === 'ArrowLeft' && event.shiftKey) previousTrack(); else if (event.key === 'ArrowRight') seekBy(10); else if (event.key === 'ArrowLeft') seekBy(-10); else if (event.key === '[') { const index = state.stations.findIndex(station => station.id === state.currentStation.id); tuneStation(state.stations[(index - 1 + state.stations.length) % state.stations.length]); } else if (event.key === ']') { const index = state.stations.findIndex(station => station.id === state.currentStation.id); tuneStation(state.stations[(index + 1) % state.stations.length]); } });
     window.addEventListener('pause', saveState); window.addEventListener('pagehide', saveState);
-    let touchStart = 0; $('.sheet-panel').addEventListener('touchstart', event => { touchStart = event.touches[0].clientY; }, { passive: true }); $('.sheet-panel').addEventListener('touchend', event => { if (event.changedTouches[0].clientY - touchStart > 80) closePlayer(); }, { passive: true });
+    /* Drag the sheet down to dismiss: the panel follows the finger, then either snaps home
+     * or hands off to the close animation. */
+    const panel = $('.sheet-panel');
+    let touchStart = 0, dragging = false;
+    panel.addEventListener('touchstart', event => { touchStart = event.touches[0].clientY; dragging = panel.scrollTop <= 0; }, { passive: true });
+    panel.addEventListener('touchmove', event => {
+      if (!dragging) return;
+      const delta = event.touches[0].clientY - touchStart;
+      if (delta > 0) { panel.classList.add('is-dragging'); panel.style.setProperty('--drag', `${delta}px`); }
+    }, { passive: true });
+    panel.addEventListener('touchend', event => {
+      const delta = event.changedTouches[0].clientY - touchStart;
+      panel.classList.remove('is-dragging');
+      panel.style.removeProperty('--drag');
+      if (dragging && delta > 90) closePlayer();
+      dragging = false;
+    }, { passive: true });
   }
 
   /* setupAudio runs before the first track is staged so a file that fails on load is
    * caught by the error handler instead of failing silently. */
-  async function init() { loadPrefs(); applyTheme(state.theme); await loadManifest(); setupAudio(); restoreState(); setupMediaSession(); setupEvents(); setupSettings(); renderAll(); setView('listen'); }
+  async function init() { loadPrefs(); loadRecents(); applyTheme(state.theme); await loadManifest(); setupAudio(); restoreState(); setupMediaSession(); setupEvents(); setupSettings(); renderAll(); setView('listen'); }
   init();
 })();

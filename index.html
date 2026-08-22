@@ -9,17 +9,20 @@
   <title>Radio</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="art/astral-icon.png" type="image/png">
-  <link rel="stylesheet" href="styles.css?v=3">
+  <link rel="stylesheet" href="styles.css?v=4">
   <script>
-    /* Apply the saved theme before first paint so the shell never flashes the wrong palette. */
+    /* Apply the saved theme before first paint so the shell never flashes the wrong palette.
+     * Ids retired in earlier versions fall back to red rather than painting a missing palette. */
     (function () {
+      var known = { red: 1, green: 1, amoled: 1, rainbow: 1 };
       var saved = 'red';
       try { saved = localStorage.getItem('personal-radio-theme-v1') || 'red'; } catch (e) {}
-      document.documentElement.dataset.theme = saved;
+      document.documentElement.dataset.theme = known[saved] ? saved : 'red';
     })();
   </script>
 </head>
 <body>
+  <div class="ambient" aria-hidden="true"><i></i><i></i><i></i></div>
   <div class="app-shell">
     <aside class="sidebar" aria-label="Primary navigation">
       <div class="brand"><span class="brand-mark"><img src="art/astral-icon.png" alt=""></span><span>Radio</span></div>
@@ -49,9 +52,9 @@
       <div class="views">
         <section class="view is-visible" id="view-listen" data-view-panel="listen" aria-labelledby="view-title">
           <div class="hero-copy">
-            <p class="section-label">YOUR SOUNDTRACK</p>
-            <h2>Find your<br><em>frequency.</em></h2>
-            <p class="hero-description">A private signal from somewhere just beyond the ordinary.</p>
+            <p class="section-label" id="hero-label">YOUR SOUNDTRACK</p>
+            <h2><span id="hero-title">Find your</span><br><em id="hero-em">frequency.</em></h2>
+            <p class="hero-description" id="hero-description">A private signal from somewhere just beyond the ordinary.</p>
           </div>
           <div class="section-heading"><h3>Stations</h3><button class="text-button" data-view="stations">See All</button></div>
           <div class="station-rail" id="listen-stations" aria-label="Stations"></div>
@@ -90,9 +93,29 @@
               <span><strong>Enable volume control</strong><small>iOS reserves volume for the hardware buttons, so the slider is hidden. Turning this on routes audio through Web Audio so the slider works — but playback can stop when you leave the tab. Reload to undo.</small></span>
               <input type="checkbox" id="setting-force-volume" class="settings-toggle">
             </label>
+          </section>
+          <section class="settings-group" aria-labelledby="ads-heading">
+            <h3 id="ads-heading">Ad breaks</h3>
+            <p class="settings-hint">Idents, jingles, and useless facts between songs. Every dial below is yours.</p>
             <label class="settings-row">
-              <span><strong>Station idents</strong><small>Ad breaks and jingles between songs</small></span>
+              <span><strong>Play ad breaks</strong><small>Turn the whole break system on or off</small></span>
               <input type="checkbox" id="setting-ads" class="settings-toggle" checked>
+            </label>
+            <div class="settings-row slider-row" data-ad-control>
+              <span><strong>Break volume</strong><small>How loud a break is next to the music</small></span>
+              <span class="slider-wrap"><input type="range" id="setting-ad-volume" class="settings-slider" min="0" max="130" step="5" aria-label="Ad break volume"><output id="out-ad-volume">85%</output></span>
+            </div>
+            <div class="settings-row slider-row" data-ad-control>
+              <span><strong>How often</strong><small>Scales every station's own break chance</small></span>
+              <span class="slider-wrap"><input type="range" id="setting-ad-frequency" class="settings-slider" min="0" max="300" step="10" aria-label="How often ad breaks play"><output id="out-ad-frequency">Normal</output></span>
+            </div>
+            <div class="settings-row slider-row" data-ad-control>
+              <span><strong>Always break after</strong><small>Force a break once this many songs have run</small></span>
+              <span class="slider-wrap"><input type="range" id="setting-ad-every" class="settings-slider" min="0" max="12" step="1" aria-label="Force an ad break after this many songs"><output id="out-ad-every">4 songs</output></span>
+            </div>
+            <label class="settings-row" data-ad-control>
+              <span><strong>Break when tuning in</strong><small>Sometimes open a station mid-break, like real radio</small></span>
+              <input type="checkbox" id="setting-ad-tunein" class="settings-toggle" checked>
             </label>
           </section>
         </section>
@@ -118,7 +141,7 @@
       <div class="sheet-art-wrap"><div class="artwork sheet-art" id="sheet-art"></div></div>
       <div class="sheet-meta"><div><h2 id="sheet-title">Ready to tune in</h2><p id="sheet-artist">Personal Radio</p></div><button class="round-button sheet-more" aria-label="More options">•••</button></div>
       <div class="scrub-area"><input class="scrubber sheet-scrubber" id="sheet-scrubber" type="range" min="0" max="100" value="0" step="0.1" aria-label="Seek through track"><div class="time-row"><span id="sheet-elapsed">0:00</span><span id="sheet-remaining">-0:00</span></div></div>
-      <div class="transport large-transport"><button data-action="previous" aria-label="Previous track">◀◀</button><button class="play-button large-play" data-action="toggle-play" aria-label="Play">▶</button><button data-action="next" aria-label="Next track">▶▶</button></div>
+      <div class="transport large-transport"><button class="skip-button" data-action="previous" aria-label="Previous track"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 5.4h2.3v13.2H6.6zm12 0v13.2l-9.1-6.6z"/></svg></button><button class="play-button large-play" data-action="toggle-play" aria-label="Play"><span class="pp"><svg class="pp-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.8 4.9v14.2L19 12z"/></svg><svg class="pp-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.4 4.9h3.4v14.2H7.4zm5.8 0h3.4v14.2h-3.4z"/></svg></span></button><button class="skip-button" data-action="next" aria-label="Next track"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.4 5.4h-2.3v13.2h2.3zm-12 0v13.2l9.1-6.6z"/></svg></button></div>
       <div class="volume-row" id="sheet-volume"><span class="volume-icon min" aria-hidden="true">🔈</span><input class="volume-slider" type="range" min="0" max="1" step=".01" aria-label="Volume"><span class="volume-icon max" aria-hidden="true">🔊</span></div>
       <div class="sheet-footer"><span id="sheet-ad-label"></span><button class="sheet-station-action" data-action="next-station">Tune another station</button></div>
     </section>
@@ -222,7 +245,7 @@
   "stations": [
     {
       "name": "Combat",
-      "art": "art/astral.png",
+      "art": "art/combat.jpg",
       "adFrequency": 0,
       "adSets": [
         "AI Reference"
@@ -304,7 +327,7 @@
     },
     {
       "name": "Lofi",
-      "art": "art/astral-icon.png",
+      "art": "art/astral.png",
       "adFrequency": 0.12,
       "adSets": [
         "Useless Facts"
@@ -523,6 +546,6 @@
     }
   ]
 }</script>
-  <script src="app.js?v=3"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>
