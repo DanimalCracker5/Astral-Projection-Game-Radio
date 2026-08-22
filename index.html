@@ -9,7 +9,7 @@
   <title>Radio</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="art/astral-icon.png" type="image/png">
-  <link rel="stylesheet" href="styles.css?v=4">
+  <link rel="stylesheet" href="styles.css?v=5">
   <script>
     /* Apply the saved theme before first paint so the shell never flashes the wrong palette.
      * Ids retired in earlier versions fall back to red rather than painting a missing palette. */
@@ -125,7 +125,7 @@
 
   <div class="now-playing-bar" id="now-playing-bar" aria-label="Now playing"></div>
   <nav class="mobile-tabs" aria-label="Mobile navigation">
-    <button class="nav-item is-active" data-view="listen"><span class="nav-icon">◉</span><span>Listen Now</span></button>
+    <button class="nav-item is-active" data-view="listen"><span class="nav-icon">◉</span><span>Play</span></button>
     <button class="nav-item" data-view="stations"><span class="nav-icon">▦</span><span>Stations</span></button>
     <button class="nav-item" data-view="library"><span class="nav-icon">♫</span><span>Library</span></button>
     <button class="nav-item" data-view="search"><span class="nav-icon">⌕</span><span>Search</span></button>
@@ -149,8 +149,8 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
   <div class="live-region" id="live-region" aria-live="polite" aria-atomic="true"></div>
-  <audio id="radio-audio" playsinline preload="auto"></audio>
-  <audio id="radio-preload" preload="auto" aria-hidden="true"></audio>
+  <audio id="radio-audio" playsinline webkit-playsinline preload="auto"></audio>
+  <audio id="radio-preload" preload="metadata" aria-hidden="true"></audio>
   <script type="application/json" id="embedded-manifest">{
   "settings": {
     "forceAdAfterSongs": 4,
@@ -546,6 +546,6 @@
     }
   ]
 }</script>
-  <script src="app.js?v=4"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>
