@@ -61,10 +61,6 @@
                                          "src":  "music/ADS/Funny/Self Checkout.mp3"
                                      },
                                      {
-                                         "title":  "Streaming",
-                                         "src":  "music/ADS/Funny/Streaming.mp3"
-                                     },
-                                     {
                                          "title":  "suprise subscription",
                                          "src":  "music/ADS/Funny/suprise subscription.mp3"
                                      }
@@ -339,12 +335,6 @@
                                             "title":  "Keep Moving Needs Editing",
                                             "artist":  "Me",
                                             "src":  "music/Songs/Keep Moving Needs Editing.mp3",
-                                            "weight":  1
-                                        },
-                                        {
-                                            "title":  "Late Night Lofi",
-                                            "artist":  "Me",
-                                            "src":  "music/Songs/Late Night Lofi.mp3",
                                             "weight":  1
                                         },
                                         {

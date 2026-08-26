@@ -243,6 +243,48 @@
     preloader.load();
   }
 
+  /* --- Downloads ------------------------------------------------------------ */
+  function downloadTrack(track) {
+    if (!track?.src) return;
+    const link = document.createElement('a');
+    link.href = absoluteUrl(track.src);
+    const ext = track.src.slice(track.src.lastIndexOf('.')) || '';
+    link.download = `${track.title || 'track'}${ext}`;
+    document.body.append(link); link.click(); link.remove();
+    showToast(`Downloading ${track.title}`);
+  }
+
+  /* --- Swipe gestures -------------------------------------------------------- */
+  /* A single-purpose recognizer for the handful of spots a swipe reads as more
+   * natural than a tap: skip tracks from the mini player or the cover art, and
+   * fling the mini player open. Small moves and scrolls fall through untouched. */
+  function bindSwipe(element, { onLeft, onRight, onUp, exclude } = {}, threshold = 46) {
+    if (!element) return;
+    let startX = 0, startY = 0, tracking = false, swiping = false;
+    element.addEventListener('touchstart', event => {
+      if (exclude && event.target.closest(exclude)) { tracking = false; return; }
+      const touch = event.touches[0]; startX = touch.clientX; startY = touch.clientY; tracking = true; swiping = false;
+    }, { passive: true });
+    // Small moves stay untouched (so a tap still reaches whatever is underneath); only once
+    // a real drag emerges do we claim the gesture, so it never also fires a click-through.
+    element.addEventListener('touchmove', event => {
+      if (!tracking) return;
+      const touch = event.touches[0];
+      const deltaX = touch.clientX - startX, deltaY = touch.clientY - startY;
+      if (!swiping && Math.max(Math.abs(deltaX), Math.abs(deltaY)) > 10) swiping = true;
+      if (swiping) { event.stopPropagation(); if (event.cancelable) event.preventDefault(); }
+    }, { passive: false });
+    element.addEventListener('touchend', event => {
+      if (!tracking) return; tracking = false;
+      if (!swiping) return;
+      const touch = event.changedTouches[0];
+      const deltaX = touch.clientX - startX, deltaY = touch.clientY - startY;
+      if (Math.abs(deltaX) > Math.abs(deltaY)) { if (Math.abs(deltaX) > threshold) (deltaX < 0 ? onLeft : onRight)?.(); return; }
+      if (deltaY < -threshold) onUp?.();
+    }, { passive: true });
+  }
+
+
   function stageTrack(station, item, options = {}) {
     if (!station || !item) return;
     saveState();
@@ -301,8 +343,8 @@
     const openWithAd = tuneIn && state.prefs.ads && state.prefs.adOnTuneIn !== false && stationAdChance(station) > 0
       && Number(state.manifest.settings.tuneInAdChance) > 0
       && Math.random() < clamp(Number(state.manifest.settings.tuneInAdChance) * Number(state.prefs.adFrequency ?? 1), 0, 1);
-    if (openWithAd) { const ad = chooseAd(station); if (ad) { state.lastAdKey = ad.src; stageTrack(station, { ...ad, isAd: true }, { autoplay: state.wantsPlayback, announce: true }); return; } }
-    stageTrack(station, next, { autoplay: state.wantsPlayback, announce: true });
+if (openWithAd) { const ad = chooseAd(station); if (ad) { state.lastAdKey = ad.src; stageTrack(station, { ...ad, isAd: true }, { autoplay: true, announce: true }); return; } }
+stageTrack(station, next, { autoplay: true, announce: true });
   }
 
   function setView(view) {
@@ -334,13 +376,17 @@
   }
 
   function renderTrackRow(track, station, includeStation = true, index = 0) {
-    const row = document.createElement('button');
+    const row = document.createElement('div');
+    row.setAttribute('role', 'button'); row.tabIndex = 0;
     const isCurrent = state.currentItem && !state.currentItem.isAd && trackKey(state.currentItem) === trackKey(track);
     row.className = `track-row${isCurrent ? ' is-current' : ''}`;
     row.style.setProperty('--i', index);
-    row.innerHTML = `<span class="track-thumb"></span><span class="track-info"><span class="track-title">${escapeHtml(track.title)}</span><span class="track-subtitle">${escapeHtml(track.artist || 'Unknown Artist')}</span></span>${includeStation ? `<span class="track-station">${escapeHtml(station.name)}</span>` : ''}<span class="track-time">${isCurrent && state.isPlaying ? 'ON AIR' : '•••'}</span><span class="playing-bars" aria-hidden="true"><i></i><i></i><i></i></span>`;
+    row.innerHTML = `<span class="track-thumb"></span><span class="track-info"><span class="track-title">${escapeHtml(track.title)}</span><span class="track-subtitle">${escapeHtml(track.artist || 'Unknown Artist')}</span></span>${includeStation ? `<span class="track-station">${escapeHtml(station.name)}</span>` : ''}<button type="button" class="track-time track-download" aria-label="Download ${escapeHtml(track.title)}">⬇</button><span class="playing-bars" aria-hidden="true"><i></i><i></i><i></i></span>`;
     renderArt($('.track-thumb', row), track.art || stationArt(station));
-    row.addEventListener('click', () => { stageTrack(station, track, { autoplay: true, position: 0 }); });
+    const play = () => stageTrack(station, track, { autoplay: true, position: 0 });
+    row.addEventListener('click', play);
+    row.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); play(); } });
+    $('.track-download', row).addEventListener('click', event => { event.stopPropagation(); downloadTrack(track); });
     return row;
   }
 
@@ -357,7 +403,7 @@
     bar.innerHTML = `<div class="bar-inner"><div class="bar-track"><span class="bar-art"></span><span class="bar-copy"><strong>${escapeHtml(display.title)}</strong><span>${escapeHtml(display.artist)}${state.currentItem?.isAd ? ' · AD' : ''}</span></span></div><div class="bar-controls"><div class="transport">${skipButtonHtml('previous', 'Previous track')}${playButtonHtml()}${skipButtonHtml('next', 'Next track')}</div><div class="scrub-area"><input class="scrubber bar-scrubber" type="range" min="0" max="100" value="0" step=".1" aria-label="Seek through track"><div class="time-row"><span class="bar-elapsed">0:00</span><span class="bar-remaining">-0:00</span></div></div></div><div class="bar-volume"><span class="volume-icon min" aria-hidden="true">🔈</span><input class="volume-slider" type="range" min="0" max="1" step=".01" value="${state.volume}" aria-label="Volume"><span class="volume-icon max" aria-hidden="true">🔊</span></div><button class="bar-open" data-action="open-player" aria-label="Open now playing"></button></div>`;
     // The bar is rebuilt from scratch here, so its fresh scrubber is painted (and disabled
     // for an ad) only once it exists.
-    renderArt($('.bar-art', bar), art); bindDynamicActions(bar); bindScrubbers(bar); updateVolumeVisibility(); updatePlayButtons(); renderProgress();
+    renderArt($('.bar-art', bar), art); bindDynamicActions(bar); bindScrubbers(bar); bindSwipe(bar, { onLeft: nextTrack, onRight: previousTrack, onUp: openPlayer, exclude: '.bar-controls' }); updateVolumeVisibility(); updatePlayButtons(); renderProgress();
 
     const listenTracks = $('#listen-tracks'); listenTracks.innerHTML = '';
     recentPairs().forEach(({ track, station }, index) => listenTracks.append(renderTrackRow(track, station, true, index)));
@@ -383,7 +429,7 @@
    * element is tagged once to keep repeated renders from stacking duplicate listeners. */
   function bindOnce(element, run) { if (!element || element.dataset.bound) return; element.dataset.bound = '1'; run(); }
   function bindScrubbers(root = document) { $$('.scrubber', root).forEach(input => bindOnce(input, () => { input.addEventListener('input', () => { if (state.currentItem?.isAd || !Number.isFinite(audio.duration)) return; audio.currentTime = audio.duration * (Number(input.value) / 100); renderProgress(); }); })); }
-  function bindDynamicActions(root = document) { $$('[data-action]', root).forEach(button => bindOnce(button, () => { button.addEventListener('click', event => { event.stopPropagation(); const action = button.dataset.action; if (action === 'toggle-play') togglePlay(); if (action === 'next') nextTrack(); if (action === 'previous') previousTrack(); if (action === 'open-player') openPlayer(); if (action === 'close-player') closePlayer(); if (action === 'next-station') { const index = state.stations.findIndex(station => station.id === state.currentStation.id); tuneStation(state.stations[(index + 1) % state.stations.length]); } }); })); bindVolumeSliders(root); }
+  function bindDynamicActions(root = document) { $$('[data-action]', root).forEach(button => bindOnce(button, () => { button.addEventListener('click', event => { event.stopPropagation(); const action = button.dataset.action; if (action === 'toggle-play') togglePlay(); if (action === 'next') nextTrack(); if (action === 'previous') previousTrack(); if (action === 'open-player') openPlayer(); if (action === 'close-player') closePlayer(); if (action === 'next-station') { const index = state.stations.findIndex(station => station.id === state.currentStation.id); tuneStation(state.stations[(index + 1) % state.stations.length]); } if (action === 'download-current') { if (state.currentItem && !state.currentItem.isAd) downloadTrack(state.currentItem); else showToast('Nothing to download right now.', true); } }); })); bindVolumeSliders(root); }
 
   /* --- Volume -------------------------------------------------------------- */
   /* Ad breaks ride on their own multiplier, so the settings slider ducks (or lifts) a break
@@ -607,12 +653,15 @@
     $$('[data-view]').forEach(button => button.addEventListener('click', () => setView(button.dataset.view)));
     bindDynamicActions(); bindScrubbers(); $('#search-input').addEventListener('input', event => renderSearch(event.target.value));
     document.addEventListener('keydown', event => { if (event.key === 'Escape') { closePlayer(); return; } if (event.target.matches('input')) return; if (event.code === 'Space') { event.preventDefault(); togglePlay(); } if (event.key === 'ArrowRight' && event.shiftKey) nextTrack(); else if (event.key === 'ArrowLeft' && event.shiftKey) previousTrack(); else if (event.key === 'ArrowRight') seekBy(10); else if (event.key === 'ArrowLeft') seekBy(-10); else if (event.key === '[') { const index = state.stations.findIndex(station => station.id === state.currentStation.id); tuneStation(state.stations[(index - 1 + state.stations.length) % state.stations.length]); } else if (event.key === ']') { const index = state.stations.findIndex(station => station.id === state.currentStation.id); tuneStation(state.stations[(index + 1) % state.stations.length]); } });
-    window.addEventListener('pagehide', saveState);
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) { saveState(); return; }
-      state.audioCtx?.resume?.();
-      resumeIfWanted();
-    });
+  window.addEventListener('pause', saveState); window.addEventListener('pagehide', saveState);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { saveState(); return; }
+    state.audioCtx?.resume?.();
+    resumeIfWanted();
+  });
+  /* Swipe the cover art itself to skip — it stops propagation so it never fights the
+   * panel's own drag-to-dismiss listener below. */
+  bindSwipe($('#sheet-art'), { onLeft: nextTrack, onRight: previousTrack });
     /* Drag the sheet down to dismiss: the panel follows the finger, then either snaps home
      * or hands off to the close animation. */
     const panel = $('.sheet-panel');
