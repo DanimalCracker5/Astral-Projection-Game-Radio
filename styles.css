@@ -6,8 +6,8 @@
  *           soft spring motion. The default.
  *   green   A panelled desk. Rounded black slabs with a gutter between them,
  *           two-up shortcut tiles, numbered track lists, sharp motion.
- *   amoled  A printed index. Pure black, hairlines, no artwork colour, station
- *           rows numbered like a contents page, everything slow.
+ *   amoled  A printed index. Pure black, hairlines, station rows numbered like
+ *           a contents page. The index stays grayscale; the playing cover does not.
  *   rainbow A living aurora. Drifting colour behind glass chips, every station
  *           tinted its own hue, bouncy overshoot on absolutely everything.
  * ------------------------------------------------------------------------ */
@@ -33,6 +33,12 @@
   --sheet-in-ease: cubic-bezier(.2,1.08,.3,1);
   --art-in: art-red-in;
   --view-in: view-red-in;
+  --sheet-top: max(8px, env(safe-area-inset-top, 0px));
+  --sheet-side: 0px;
+  --sheet-bottom: 0px;
+  --sheet-pad-x: 28px;
+  --sheet-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  --sheet-art-max: 520px;
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
   font-family: var(--font);
 }
@@ -111,6 +117,10 @@
   --sheet-in-dur: .46s;
   --art-in: art-green-in;
   --view-in: view-green-in;
+  --sheet-top: max(6px, env(safe-area-inset-top, 0px));
+  --sheet-pad-x: 18px;
+  --sheet-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  --sheet-art-max: 640px;
   --font: "Gotham", "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
 }
 
@@ -154,6 +164,10 @@
   --sheet-in-ease: cubic-bezier(.16,1,.3,1);
   --art-in: art-void-in;
   --view-in: view-void-in;
+  --sheet-top: 0px;
+  --sheet-pad-x: 22px;
+  --sheet-radius: 0px;
+  --sheet-art-max: 100vw;
   --font: "Inter", "SF Pro Text", "Segoe UI", system-ui, sans-serif;
 }
 
@@ -198,6 +212,12 @@
   --sheet-in-ease: cubic-bezier(.24,1.35,.4,1);
   --art-in: art-prism-in;
   --view-in: view-prism-in;
+  --sheet-top: max(10px, env(safe-area-inset-top, 0px));
+  --sheet-side: 8px;
+  --sheet-bottom: max(8px, env(safe-area-inset-bottom, 0px));
+  --sheet-pad-x: 24px;
+  --sheet-radius: var(--radius-sheet);
+  --sheet-art-max: 440px;
   --font: "Nunito", "Quicksand", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
 }
 
@@ -365,49 +385,97 @@ body.sheet-open .now-playing-bar { opacity: 0; transform: translateY(14px) scale
 .settings-slider::-moz-range-thumb { width: 15px; height: 15px; border: 0; border-radius: 50%; background: var(--accent); }
 .scrubber:disabled, .settings-slider:disabled { opacity: .45; cursor: default; }
 .volume-row[hidden], .bar-volume[hidden] { display: none; }
-.volume-row { display: flex; align-items: center; gap: 12px; max-width: 520px; margin: 4px auto 22px; }
+.volume-row { display: flex; align-items: center; gap: 12px; max-width: 520px; width: 100%; margin: 8px auto 0; }
 .volume-row .volume-slider { flex: 1; width: auto; max-width: none; }
 .volume-row .volume-icon { flex: none; color: var(--muted); line-height: 1; opacity: .85; }
 .volume-row .volume-icon.min { font-size: 13px; }
 .volume-row .volume-icon.max { font-size: 17px; }
 
 /* --- The expanded player -------------------------------------------------- */
-/* Never display:none while it is on screen, so the exit animation gets to run too. */
+/* Never display:none while it is on screen, so the exit animation gets to run too.
+ * The panel is pinned near the top of the viewport so it reads as a now-playing
+ * screen rather than a short card floating over Settings. Art then grows into
+ * whatever height is left; each theme restyles that same column into a different app. */
 .player-sheet { position: fixed; inset: 0; z-index: 50; width: 100%; max-width: 100%; overflow: hidden; visibility: hidden; pointer-events: none; }
 .player-sheet.is-open, .player-sheet.is-closing { visibility: visible; }
 .player-sheet.is-open { pointer-events: auto; }
 .sheet-backdrop { position: absolute; inset: 0; background: rgba(0,0,0,.78); opacity: 0; transition: opacity .42s var(--ease); }
 .player-sheet.is-open .sheet-backdrop { opacity: 1; }
-.sheet-panel { position: absolute; inset: auto 0 0; width: 100%; max-width: 100%; max-height: 96vh; padding: 13px 28px 28px; border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; background: var(--panel-solid); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; isolation: isolate; transform: translateY(var(--drag,0px)); transition: transform .3s var(--ease); }
+.sheet-panel {
+  position: absolute;
+  top: var(--sheet-top);
+  right: var(--sheet-side);
+  bottom: var(--sheet-bottom);
+  left: var(--sheet-side);
+  display: flex;
+  flex-direction: column;
+  width: auto;
+  max-width: none;
+  max-height: none;
+  height: auto;
+  padding: 12px var(--sheet-pad-x) max(16px, env(safe-area-inset-bottom, 0px));
+  border-radius: var(--sheet-radius);
+  background: var(--panel-solid);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  isolation: isolate;
+  transform: translateY(var(--drag,0px));
+  transition: transform .3s var(--ease);
+}
 .sheet-panel.is-dragging { transition: none; }
 .player-sheet.is-open .sheet-panel { animation: var(--sheet-in-dur) var(--sheet-in-ease) var(--sheet-in); }
 .player-sheet.is-closing .sheet-panel { animation: var(--sheet-out-dur) cubic-bezier(.4,0,.9,.4) var(--sheet-out) forwards; }
 .sheet-panel::before { content: ""; position: absolute; inset: 0; z-index: 0; background-image: var(--sheet-art); background-position: center; background-size: cover; filter: blur(80px) saturate(180%); opacity: var(--sheet-wash,.34); pointer-events: none; }
 .sheet-panel > * { position: relative; z-index: 1; }
+.grab-handle, .sheet-station, .sheet-meta, .sheet-panel .scrub-area, .large-transport, .volume-row, .sheet-footer { flex: 0 0 auto; }
 .grab-handle { width: 36px; height: 4px; margin: 0 auto 10px; border-radius: 4px; background: var(--faint); }
-.sheet-close { position: absolute; top: 17px; right: 22px; color: var(--muted); font-size: 24px; transition: color .2s, transform .3s var(--ease); }
+.sheet-close { position: absolute; top: 17px; right: 16px; color: var(--muted); font-size: 24px; transition: color .2s, transform .3s var(--ease); }
 .sheet-close:hover { color: var(--text); transform: translateY(2px); }
-.sheet-station { padding: 4px 0 20px; color: var(--accent); font-size: 11px; font-weight: 800; letter-spacing: 1.3px; text-align: center; }
-.sheet-art-wrap { position: relative; width: min(76vw,430px); margin: 0 auto 26px; aspect-ratio: 1; transform: scale(.92); transition: transform .55s var(--ease); }
-.sheet-panel.is-playing .sheet-art-wrap { transform: scale(1); }
+.sheet-station { padding: 4px 0 16px; color: var(--accent); font-size: 11px; font-weight: 800; letter-spacing: 1.3px; text-align: center; }
+.sheet-art-wrap {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 160px;
+  width: 100%;
+  max-width: 100%;
+  margin: 0 auto 4px;
+  container-type: size;
+  display: grid;
+  place-items: center;
+}
 /* No fill-mode: the art has a resting scale of its own that reacts to playback, and a
  * filled animation would freeze it at whatever it measured on the way in. */
-.player-sheet.is-open .sheet-art-wrap { animation: var(--art-in) .68s var(--sheet-in-ease) .05s; }
+.player-sheet.is-open .sheet-art { animation: var(--art-in) .68s var(--sheet-in-ease) .05s; }
 .artwork { background-position: center; background-size: cover; background-repeat: no-repeat; }
-.sheet-art { width: 100%; height: 100%; border-radius: var(--radius-card); box-shadow: 0 18px 45px rgba(0,0,0,.42); touch-action: pan-y; }
-.sheet-art-wrap::after { content: ""; position: absolute; right: 0; bottom: -13px; left: 0; height: 2px; border-radius: 2px; background: var(--accent); opacity: .75; }
-.sheet-meta { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; max-width: 520px; margin: 0 auto 24px; }
+.sheet-art {
+  position: relative;
+  width: min(100cqw, 100cqh, var(--sheet-art-max));
+  height: min(100cqw, 100cqh, var(--sheet-art-max));
+  border-radius: var(--radius-card);
+  box-shadow: 0 18px 45px rgba(0,0,0,.42);
+  touch-action: pan-y;
+  transform: scale(.92);
+  transition: transform .55s var(--ease);
+}
+.sheet-panel.is-playing .sheet-art { transform: scale(1); }
+.sheet-meta { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; width: 100%; max-width: 520px; margin: 16px auto 12px; }
 .sheet-meta h2 { margin: 0; font-size: 23px; letter-spacing: -.8px; }
 .sheet-meta p { margin: 7px 0 0; color: var(--muted); font-size: 14px; }
 .sheet-more { flex: none; color: var(--muted); }
-.sheet-panel .scrub-area { max-width: 520px; margin: 0 auto; }
+.sheet-panel .scrub-area { width: 100%; max-width: 520px; margin: 0 auto; }
 .sheet-panel .scrubber { height: 5px; }
-.large-transport { max-width: 520px; margin: 30px auto 24px; justify-content: space-around; }
+.large-transport { width: 100%; max-width: 520px; margin: 18px auto 8px; justify-content: space-around; }
 .large-transport .skip-button svg { width: 26px; height: 26px; }
 .large-transport .large-play { width: 62px; height: 62px; }
 .large-transport .large-play .pp { width: 26px; height: 26px; }
-.sheet-footer { display: flex; align-items: center; justify-content: space-between; max-width: 520px; margin: 0 auto; color: var(--muted); font-size: 12px; }
+.sheet-footer { display: flex; align-items: center; justify-content: space-between; width: 100%; max-width: 520px; margin: 12px auto 0; color: var(--muted); font-size: 12px; }
 .sheet-station-action { color: var(--accent); font-size: 12px; }
+@supports not (container-type: size) {
+  .sheet-art-wrap { flex: 0 1 auto; aspect-ratio: 1; width: min(86vw, var(--sheet-art-max)); max-height: 48dvh; }
+  .sheet-art { width: 100%; height: 100%; }
+}
 /* Staggered content so the panel arrives as a composition, not a slab. */
 .player-sheet.is-open .sheet-station { animation: sheet-rise .5s var(--ease) .04s both; }
 .player-sheet.is-open .sheet-meta { animation: sheet-rise .5s var(--ease) .12s both; }
@@ -490,6 +558,7 @@ body.sheet-open .now-playing-bar { opacity: 0; transform: translateY(14px) scale
 :root[data-theme="red"] .station-card:hover { transform: translateY(-4px); }
 :root[data-theme="red"] .track-row { border-bottom-color: var(--line); }
 :root[data-theme="red"] .sheet-art { box-shadow: 0 26px 60px rgba(0,0,0,.55); }
+:root[data-theme="red"] .sheet-art::after { content: ""; position: absolute; right: 10%; bottom: -11px; left: 10%; height: 2px; border-radius: 2px; background: var(--accent); opacity: .8; }
 :root[data-theme="red"] body.sheet-open .app-shell { transform: scale(.985); filter: brightness(.75); }
 
 /* ==========================================================================
@@ -532,14 +601,23 @@ body.sheet-open .now-playing-bar { opacity: 0; transform: translateY(14px) scale
 :root[data-theme="green"] .track-row:hover { background: rgba(255,255,255,.09); }
 :root[data-theme="green"] .track-thumb { border-radius: 3px; }
 :root[data-theme="green"] .bar-art { border-radius: 4px; }
-:root[data-theme="green"] .sheet-panel { border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; }
+:root[data-theme="green"] .grab-handle { width: 44px; background: rgba(255,255,255,.5); }
+:root[data-theme="green"] .sheet-station { text-align: left; letter-spacing: 1.8px; padding: 2px 40px 10px 0; }
+:root[data-theme="green"] .sheet-art { border-radius: 6px; box-shadow: 0 18px 40px rgba(0,0,0,.55); }
+:root[data-theme="green"] .sheet-meta { max-width: none; margin-top: 20px; }
+:root[data-theme="green"] .sheet-meta h2 { font-weight: 800; letter-spacing: -.9px; }
+:root[data-theme="green"] .sheet-panel .scrub-area, :root[data-theme="green"] .sheet-footer, :root[data-theme="green"] .volume-row { max-width: none; }
+:root[data-theme="green"] .large-transport { max-width: 420px; justify-content: space-between; margin-top: 22px; }
+:root[data-theme="green"] .large-transport .large-play { width: 74px; height: 74px; }
+:root[data-theme="green"] .large-transport .large-play .pp { width: 30px; height: 30px; }
 :root[data-theme="green"] .settings-group h3 { font-size: 20px; font-weight: 800; letter-spacing: -.6px; }
 /* The shell drops back when the player comes up. */
 :root[data-theme="green"] body.sheet-open .app-shell { transform: scale(.965); filter: brightness(.62); }
 
 /* ==========================================================================
  * AMOLED — a printed index. No fills, hairline rules, numbered station rows,
- * grayscale covers, and the slowest motion of the four.
+ * grayscale covers in the index, and the slowest motion of the four. The
+ * expanded player keeps the cover in colour — true black around a colour plate.
  * ====================================================================== */
 :root[data-theme="amoled"] .eyebrow, :root[data-theme="amoled"] .section-label { color: var(--muted); }
 :root[data-theme="amoled"] .hero-copy h2 em { color: var(--text); }
@@ -576,12 +654,24 @@ body.sheet-open .now-playing-bar { opacity: 0; transform: translateY(14px) scale
 :root[data-theme="amoled"] .track-title { font-weight: 400; letter-spacing: .3px; }
 :root[data-theme="amoled"] .playing-bars i { background: var(--text); }
 :root[data-theme="amoled"] .now-playing-bar { padding: 10px 24px; }
-:root[data-theme="amoled"] .bar-art { width: 40px; height: 40px; filter: grayscale(1); box-shadow: none; }
-:root[data-theme="amoled"] .sheet-panel { border-top: 1px solid var(--line); }
-:root[data-theme="amoled"] .sheet-art-wrap { width: min(60vw,320px); }
-:root[data-theme="amoled"] .sheet-art { filter: grayscale(1) contrast(1.05); border: 1px solid var(--line); }
-:root[data-theme="amoled"] .sheet-art-wrap::after { display: none; }
-:root[data-theme="amoled"] .sheet-meta h2 { font-weight: 300; font-size: 26px; }
+:root[data-theme="amoled"] .bar-art { width: 40px; height: 40px; box-shadow: none; }
+:root[data-theme="amoled"] .sheet-panel { padding-top: max(12px, env(safe-area-inset-top, 0px)); }
+:root[data-theme="amoled"] .sheet-close { top: max(14px, env(safe-area-inset-top, 0px)); }
+:root[data-theme="amoled"] .grab-handle { width: 28px; height: 1px; border-radius: 0; background: var(--text); opacity: .4; }
+:root[data-theme="amoled"] .sheet-station { letter-spacing: 3px; font-weight: 500; border-bottom: 1px solid var(--line); padding: 8px 0 14px; margin-bottom: 0; }
+:root[data-theme="amoled"] .sheet-art-wrap { width: calc(100% + (2 * var(--sheet-pad-x))); max-width: none; margin-inline: calc(-1 * var(--sheet-pad-x)); place-items: start center; }
+:root[data-theme="amoled"] .sheet-art { filter: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; box-shadow: none; transform: none; width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); }
+:root[data-theme="amoled"] .sheet-panel.is-playing .sheet-art { transform: none; }
+:root[data-theme="amoled"] .sheet-meta { max-width: none; margin: 18px auto 10px; }
+:root[data-theme="amoled"] .sheet-meta h2 { font-weight: 300; font-size: 26px; letter-spacing: -1px; }
+:root[data-theme="amoled"] .sheet-meta p { letter-spacing: 1.4px; text-transform: uppercase; font-size: 11px; }
+:root[data-theme="amoled"] .sheet-more { border-radius: 0; }
+:root[data-theme="amoled"] .sheet-panel .scrub-area, :root[data-theme="amoled"] .volume-row, :root[data-theme="amoled"] .sheet-footer { max-width: none; }
+:root[data-theme="amoled"] .sheet-panel .scrubber { height: 1px; border-radius: 0; }
+:root[data-theme="amoled"] .sheet-panel .scrubber::-webkit-slider-thumb { width: 8px; height: 8px; border-radius: 0; }
+:root[data-theme="amoled"] .sheet-panel .scrubber::-moz-range-thumb { width: 8px; height: 8px; border-radius: 0; }
+:root[data-theme="amoled"] .large-transport { max-width: none; margin-top: 16px; padding: 14px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); justify-content: space-between; }
+:root[data-theme="amoled"] .large-transport .large-play { width: 54px; height: 54px; border-radius: 2px; }
 :root[data-theme="amoled"] .theme-option, :root[data-theme="amoled"] .search-field { border-radius: 0; }
 :root[data-theme="amoled"] body.sheet-open .app-shell { filter: brightness(.35); }
 
@@ -626,13 +716,15 @@ body.sheet-open .now-playing-bar { opacity: 0; transform: translateY(14px) scale
 /* The fill is a gradient, so the icon carries its own shadow rather than trusting any one
  * stop to stay dark enough behind it. */
 :root[data-theme="rainbow"] .play-button svg, :root[data-theme="rainbow"] .card-play svg { filter: drop-shadow(0 1px 2px rgba(40,0,30,.6)); }
-:root[data-theme="rainbow"] .sheet-panel { border: 1px solid var(--line); border-bottom: 0; background: rgba(23,15,38,.92); }
-:root[data-theme="rainbow"] .sheet-art-wrap { overflow: hidden; }
-:root[data-theme="rainbow"] .sheet-art-wrap::before { content: ""; position: absolute; inset: -10px; z-index: -1; border-radius: 34px; background: conic-gradient(from 0deg,#ff8a3d,#ff3fb4,#7b5cff,#4bd6ff,#ff8a3d); filter: blur(22px); opacity: .75; animation: spin-glow 9s linear infinite; pointer-events: none; }
+:root[data-theme="rainbow"] .sheet-panel { border: 1px solid var(--line); background: rgba(23,15,38,.94); }
+:root[data-theme="rainbow"] .grab-handle { width: 48px; height: 5px; background: linear-gradient(90deg,#ff8a3d,#ff3fb4,#7b5cff); }
+:root[data-theme="rainbow"] .sheet-art { border-radius: 50%; box-shadow: 0 12px 36px rgba(255,63,180,.35); }
+:root[data-theme="rainbow"] .sheet-art::before { content: ""; position: absolute; inset: -12px; z-index: -1; border-radius: 50%; background: conic-gradient(from 0deg,#ff8a3d,#ff3fb4,#7b5cff,#4bd6ff,#ff8a3d); filter: blur(16px); opacity: .8; animation: spin-glow 9s linear infinite; pointer-events: none; }
 @keyframes spin-glow { to { transform: rotate(360deg); } }
-:root[data-theme="rainbow"] .sheet-art { border-radius: 22px; }
-:root[data-theme="rainbow"] .sheet-art-wrap::after { display: none; }
 :root[data-theme="rainbow"] .sheet-station { background: linear-gradient(100deg,#ff8a3d,#ff3fb4 50%,#7b5cff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+:root[data-theme="rainbow"] .large-transport { gap: 8px; }
+:root[data-theme="rainbow"] .large-transport .large-play { width: 78px; height: 78px; }
+:root[data-theme="rainbow"] .large-transport .large-play .pp { width: 30px; height: 30px; }
 :root[data-theme="rainbow"] .theme-option, :root[data-theme="rainbow"] .toast { border-radius: 18px; }
 :root[data-theme="rainbow"] body.sheet-open .app-shell { transform: scale(.94) translateY(10px); filter: brightness(.7) saturate(1.3); }
 
@@ -687,9 +779,7 @@ body.sheet-open .now-playing-bar { opacity: 0; transform: translateY(14px) scale
   .mobile-tabs .nav-item { width: auto; min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 4px; padding: 4px 2px; align-items: center; font-size: 10px; letter-spacing: 0; text-transform: none; white-space: nowrap; }
   .mobile-tabs .nav-icon { display: block; font-size: 17px; }
   body.sheet-open .mobile-tabs { transform: translateY(100%); }
-  .sheet-panel { padding-right: 22px; padding-left: 22px; }
-  .sheet-art-wrap { width: min(79vw,380px); }
-  .sheet-footer { padding-bottom: env(safe-area-inset-bottom); }
+  :root[data-theme="red"] { --sheet-pad-x: 22px; }
   .recent-heading { margin-top: 34px; }
   .section-intro p { font-size: 14px; }
   .toast { bottom: calc(142px + env(safe-area-inset-bottom)); }
