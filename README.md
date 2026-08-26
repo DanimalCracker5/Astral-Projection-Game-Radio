@@ -56,12 +56,12 @@ Four skins, and each one is a different application built out of the same markup
 | --- | --- |
 | Red | The default. Frosted glass sidebar, a horizontally scrolling rail of large cover art, soft spring motion, and the only skin that follows your system light/dark setting. |
 | Green | A panelled desk: rounded black slabs with a gutter between them, a green-washed content panel, two-up shortcut tiles instead of a rail, numbered track lists, and a bar that spans the full width underneath. |
-| AMOLED | A printed index. Pure black, hairline rules, no artwork colour, stations laid out as numbered rows like a contents page with the cover shrunk to a thumbnail on the right. The slowest motion of the four. |
+| AMOLED | A printed index. Pure black, hairline rules, stations laid out as numbered rows like a contents page with the cover shrunk to a grayscale thumbnail on the right. The expanded player keeps the album art in colour. The slowest motion of the four. |
 | Rainbow | A living aurora. Drifting colour blobs behind frosted glass panes, every station tinted its own hue by its slot number, gradient headline type, and overshoot on every transition. |
 
 Palettes and layout knobs live in the `:root[data-theme="…"]` blocks at the top of `styles.css`; the structural work — what each theme turns a station card or a track row into — lives in the big per-theme blocks lower down. Adding a fifth means a token block, a personality block, and an entry in `THEMES` in `app.js` (which also carries that theme's hero copy).
 
-Each theme also owns its expanded player. `--sheet-in` / `--sheet-out` name the keyframes the sheet animates with, `--art-in` the artwork's entrance, and `--sheet-wash` how strongly the blurred cover tints the panel behind it. The shell behind the sheet reacts too, differently per theme.
+Each theme also owns its expanded player. The sheet pins near the top of the screen on every skin — a sliver of the app behind it, not a short card floating over Settings. `--sheet-in` / `--sheet-out` name the keyframes the sheet animates with, `--art-in` the artwork's entrance, and `--sheet-wash` how strongly the blurred cover tints the panel behind it. From there the four players diverge: Red is a high glass sheet with a springy squared cover; Green a sharp desk with a big green control and left-aligned type; AMOLED a full-bleed black page that keeps the cover in colour; Rainbow a floating aurora card with a round, glowing sleeve. The shell behind the sheet reacts too, differently per theme.
 
 ### Playback switches
 

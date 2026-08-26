@@ -40,7 +40,7 @@
       hero: { label: 'GOOD EVENING', title: 'Jump back', em: 'in.', description: 'Your stations, weighted and shuffled, waiting exactly where you left them.' }
     },
     {
-      id: 'amoled', name: 'AMOLED', hint: 'True black · typographic index · unhurried',
+      id: 'amoled', name: 'AMOLED', hint: 'True black · colour covers · typographic index',
       bg: '#000000', panel: '#000000', accent: '#ffffff', text: '#ffffff', radius: '0px',
       hero: { label: 'INDEX', title: 'Every', em: 'signal.', description: 'Nothing but the list, the type, and the black behind it.' }
     },
