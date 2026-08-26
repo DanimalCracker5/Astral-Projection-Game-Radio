@@ -343,8 +343,8 @@
     const openWithAd = tuneIn && state.prefs.ads && state.prefs.adOnTuneIn !== false && stationAdChance(station) > 0
       && Number(state.manifest.settings.tuneInAdChance) > 0
       && Math.random() < clamp(Number(state.manifest.settings.tuneInAdChance) * Number(state.prefs.adFrequency ?? 1), 0, 1);
-if (openWithAd) { const ad = chooseAd(station); if (ad) { state.lastAdKey = ad.src; stageTrack(station, { ...ad, isAd: true }, { autoplay: true, announce: true }); return; } }
-stageTrack(station, next, { autoplay: true, announce: true });
+if (openWithAd) { const ad = chooseAd(station); if (ad) { state.lastAdKey = ad.src; stageTrack(station, { ...ad, isAd: true }, { autoplay: state.wantsPlayback, announce: true }); return; } }
+stageTrack(station, next, { autoplay: state.wantsPlayback, announce: true });
   }
 
   function setView(view) {
@@ -662,6 +662,7 @@ stageTrack(station, next, { autoplay: true, announce: true });
   /* Swipe the cover art itself to skip — it stops propagation so it never fights the
    * panel's own drag-to-dismiss listener below. */
   bindSwipe($('#sheet-art'), { onLeft: nextTrack, onRight: previousTrack });
+
     /* Drag the sheet down to dismiss: the panel follows the finger, then either snaps home
      * or hands off to the close animation. */
     const panel = $('.sheet-panel');
