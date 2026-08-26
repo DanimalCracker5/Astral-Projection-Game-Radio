@@ -276,8 +276,8 @@
     const openWithAd = tuneIn && state.prefs.ads && state.prefs.adOnTuneIn !== false && stationAdChance(station) > 0
       && Number(state.manifest.settings.tuneInAdChance) > 0
       && Math.random() < clamp(Number(state.manifest.settings.tuneInAdChance) * Number(state.prefs.adFrequency ?? 1), 0, 1);
-    if (openWithAd) { const ad = chooseAd(station); if (ad) { state.lastAdKey = ad.src; stageTrack(station, { ...ad, isAd: true }, { autoplay: state.isPlaying, announce: true }); return; } }
-    stageTrack(station, next, { autoplay: state.isPlaying, announce: true });
+    if (openWithAd) { const ad = chooseAd(station); if (ad) { state.lastAdKey = ad.src; stageTrack(station, { ...ad, isAd: true }, { autoplay: true, announce: true }); return; } }
+    stageTrack(station, next, { autoplay: true, announce: true });
   }
 
   function setView(view) {
