@@ -2,9 +2,61 @@
 
 A small, static personal web radio player for the music folders copied out of the game. Four themes that each rebuild the interface into a different application, weighted random station playback, configurable ad breaks, Media Session lock-screen controls, persistence, search, and deterministic artwork fallbacks.
 
-## Add your music
+## Synced with the game
 
-Put files in the same top-level folders you copied from the game:
+The game's `Astral/Assets/Radio` folder is the master copy. An always-on Ubuntu PC runs `tools/sync/sync.sh` every 15 minutes. It copies every station and ad-set folder from the game into `music/`, removes anything the game no longer has, rebuilds the manifest and pushes. Don't add or delete songs in `music/` by hand, because the next sync puts it back to match the game.
+
+### Adding a song or an ad
+
+You can do it either way:
+
+- **In Unity:** drop the file into the station's folder (for example `Assets/Radio/Lofi`) or an ad set's folder (`Assets/Radio/ADS/Funny`). Unity adds it to the playlist or ad set by itself. Commit and push as usual, and the site has it within 15 minutes.
+- **From any browser, even a phone:** open an upload link below, drag the files in and press **Commit changes**. The sync moves them into the game (and pushes that), then onto the site. Unity adds them to the station or ad set the next time you open the project. Commit the `.meta` and `.asset` changes it makes then.
+
+| Stations | Ad sets |
+| --- | --- |
+| [Lofi](https://github.com/DanimalCracker5/Astral-Projection-Game-Radio/upload/master/inbox/Lofi) | [Funny](https://github.com/DanimalCracker5/Astral-Projection-Game-Radio/upload/master/inbox/ADS/Funny) |
+| [Songs](https://github.com/DanimalCracker5/Astral-Projection-Game-Radio/upload/master/inbox/Songs) | [AI Reference](https://github.com/DanimalCracker5/Astral-Projection-Game-Radio/upload/master/inbox/ADS/AI%20Reference) |
+| [Combat](https://github.com/DanimalCracker5/Astral-Projection-Game-Radio/upload/master/inbox/Combat) | [Useless Facts](https://github.com/DanimalCracker5/Astral-Projection-Game-Radio/upload/master/inbox/ADS/Useless%20Facts) |
+| [Noodling](https://github.com/DanimalCracker5/Astral-Projection-Game-Radio/upload/master/inbox/Noodling) | |
+
+Use `.mp3` (best for iPhone), `.wav` or `.ogg`. A brand-new station or ad set has to be created in Unity first, because it needs its `.asset`. Once it's pushed, the sync adds an upload folder for it. A file uploaded to a folder the game doesn't have stays in `inbox/`, and the sync log says why.
+
+### Removing a song or an ad
+
+Delete it in Unity and push. The website drops it on the next sync.
+
+### Hiding a station from the website
+
+Add its folder name to `settings.ignoreStations` in `music/manifest.json` (`None` is already there). It stays in the game.
+
+### Setting up the sync PC
+
+On the Ubuntu PC, open a terminal and paste this one line:
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/DanimalCracker5/Astral-Projection-Game-Radio/master/tools/sync/install.sh)
+```
+
+If this repository is private, that link won't load. Run these two lines instead:
+
+```bash
+sudo apt-get install -y git && git clone https://github.com/DanimalCracker5/Astral-Projection-Game-Radio.git ~/astral-radio-sync/Astral-Projection-Game-Radio
+bash ~/astral-radio-sync/Astral-Projection-Game-Radio/tools/sync/install.sh
+```
+
+The installer asks for your password once, then shows a code for signing in to GitHub. Press Enter, approve the code in the browser, and it does the rest: it installs git, Git LFS, Node and the GitHub CLI, clones the website and only the game's Radio folder into `~/astral-radio-sync`, schedules the sync and runs the first one. Afterwards:
+
+| Command | What it does |
+| --- | --- |
+| `astral-radio-sync log` | Shows what the recent syncs did |
+| `astral-radio-sync` | Syncs right now instead of waiting |
+
+Settings such as the branches live in `~/.config/astral-radio-sync.conf`. To change how often it runs, run the installer again with, for example, `SYNC_EVERY_MINUTES=5` in front of it.
+
+## Folder layout
+
+The sync keeps `music/` laid out the same way as the game's Radio folder:
 
 ```text
 music/

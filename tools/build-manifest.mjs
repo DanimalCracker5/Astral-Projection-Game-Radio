@@ -21,7 +21,7 @@ const entries = async directory => {
 };
 
 let previous = {};
-try { previous = JSON.parse(await fs.readFile(manifestPath, 'utf8')); } catch { /* First run: start from defaults. */ }
+try { previous = JSON.parse((await fs.readFile(manifestPath, 'utf8')).replace(/^\uFEFF/, '')); } catch { /* First run: start from defaults. */ }
 const previousStations = new Map((previous.stations || []).map(station => [station.name, station]));
 const previousAdSets = new Map((previous.adSets || []).map(set => [set.name, set]));
 
